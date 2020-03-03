@@ -14,9 +14,7 @@ For example, if you need a model to store options for some plugin, you can creat
 <?php
 require 'vendor/autoload.php';
 
-use Leadvertex\Plugin\Components\Db\Model;
-
-class OptionsModel extends Model
+class OptionsModel extends Leadvertex\Plugin\Components\Db\Model
 {
     ...
 }
@@ -25,14 +23,14 @@ class OptionsModel extends Model
 After you created a table for model in DB you can start using a new model.
 All custom properties, that need to be stored in model is accessible using magic methods.\
 Plugin uses [catfan/Meedo](https://github.com/catfan/Medoo "catfan/Meedo") component to connect with specified DB.\
-For example if you need to store url and some token in our options model you can use it like that:
+For example if you need to store url and some token in our OptionsModel you can use it like that:
 ```php
 //Initializing Connector
 Connector::init($medoo);
 Connector::setCompanyId(1);
 
 //Creating a new model, storing some data in it and saving.
-$model = new OptionsModel('1', 'optionsGroup');
+$model = new OptionsModel('1');
 
 $model->secretToken = 'secretToken';
 $model->requestUrl = 'https://my.plugin.test/';
@@ -43,7 +41,7 @@ $model->save();
 To load this model from a base you need to find it. Once it's done you can read, update and delete it if needed:
 ```php
 //Finding a single model
-$model = OptionsModel::findById('1', 'optionsGroup');
+$model = OptionsModel::findById('1');
 
 //Read data fields
 $token = $model->secretToken;
@@ -58,16 +56,14 @@ $model->save();
 $model->delete();
 ```
 
-### Detailed view
+### Advanced usage
 So first of all you need to create class inherited from abstract `Model` class.
 For example you can do it like this:
 ```php
 <?php
 require 'vendor/autoload.php';
 
-use Leadvertex\Plugin\Components\Db\Model;
-
-class OptionsModel extends Model
+class OptionsModel extends Leadvertex\Plugin\Components\Db\Model
 {
     ...
 }
@@ -79,27 +75,31 @@ Easiest way to use Meedoo in this case - use it with sqlite base. For example yo
 ```php
 Connector::init(new Medoo([
     'database_type' => 'sqlite',
-    'database_file' => 'path_to_db.db'
+    'database_file' => 'path_to_db.db' //file will be created if not exists
 ]));
-Connector::setCompanyId('1');
+
+Connector::setCompanyId('1'); //all models in selected company should have unique ids
 ```
 Also you can get Medoo DB and company id from initialized connector using `Connector:db()` and `Connector:getCompanyId()` methods.
 
-At this moment you need to create a new tables for models in your DB using one of the following console commands:
+After that, you need to create a new tables for models in your DB using one of the following console commands:
 
-- `db:create-table-auto` - automatically searches all models in `\Leadvertex\Plugin` namespace and creates creates a new table for each model, based on its name.
+- `db:create-table-auto` - automatically scan all models in `\Leadvertex\Plugin` namespace and creates a new table for each model, based on its name.
 Note, that you can change table name for this model to your desirable variant by overriding `tableName()` method in your model class.
 This method always has priority when automatically determining table name:
 ```php
+class OptionsModel extends Leadvertex\Plugin\Components\Db\Model
+{
     public static function tableName(): string
     {
-        return "OptionsTable_private";
+        return "myTableName";
     }
+}
 ```
 
 - `db:create-table-manual *table_name*` - creates a single table in your DB with specified `*table_name*`. Note, that you need initialized `Connector` for it to work.
 
-All console commands implements [symfony/console](https://github.com/symfony/console "symfony/console") `Command` component.
+All console commands use [symfony/console](https://github.com/symfony/console "symfony/console") `Command` component.
 For example, simple console app in console.php file would look like this: 
 ```php
 <?php
@@ -124,7 +124,7 @@ php console.php db:create-table-auto
 ### Model properties
 `id` and `feature` fields basically is a part of compound primary key.\
 
-- `id` - `string` id of record in your DB. Can be `null` if you want to auto generate its value.
+- `id` - `string` id of record in your DB. Can be `null` if you want to auto generate its value (UUID).
 - `feature` - `string` feature  of this record. By default has an empty `''` value.
 
 This values can be assigned only during creation of new  instance of the model.\
@@ -137,9 +137,10 @@ $id = $model->getId();                          // = '1'
 $feature = $model->getFeature();                // = 'pluginOptions'
 ```
 
-- `createdAt` - `DateTime` of model creation.
-- `updatedAt` - `DateTime` of last saved model change.
+//todo show empty
 
+
+#### Built-in timestamps
 You can get these values by using `getCreatedAt()` and `getUpdatedAt()` methods.
 For example, you can use it like this:
 ```php
@@ -147,8 +148,8 @@ For example, you can use it like this:
 $model = new OptionsModel('1', 'pluginOptions');
 
 //Getting creating date and last update date.
-$createdDate = $model->getCreatedAt();          // Returns a date of creating model
-$updatedDate = $model->getUpdatedAt();          // Returns null since the model has not yet been updated
+$createdDate = $model->getCreatedAt();          // Returns a date of creating model //todo auto
+$updatedDate = $model->getUpdatedAt();          // Returns null since the model has not yet been updated //todo manual
 
 // Saving the model with null-updatedAt value. Loaded model would have null in updatedAt field as well.
 $model->save();
@@ -159,6 +160,7 @@ $model->save();
 ```
 If you want to set update time automatically you need to override save() method and change updatedAt value in it to desirable variant.
 
+#### Tags
 The model has 3 tag-fields in it. Each tag can be used to describe some property of the model and then used to search for all models with the specified tags.
 For example, you can store all tags values like this:
 ```php
@@ -175,6 +177,11 @@ $model->save();
 
 You can use them to easily search all models with required tags.\
 To set or get these properties you need to use `getTag_№()` and `setTag_№()` where № is a number of desired tag. 
+
+#### Custom fields
+//todo magic methods
+//todo example
+//todo serialize restrictions
 
 - `data` - an array of variable fields, that you can modify as you want. You can use all values that you want, except this types:
     - `resource`
@@ -195,8 +202,8 @@ $userValue2 = $model->userField2;               // = 'userValue2'
 ```
 On model save `data` with all its fields would be stored as serialized value in DB.
 
-### Loading models from DB
-To load existing models from DB you can choose one of search options:
+### Find models in DB
+To find existing models from DB you can choose one of search options:
 - `findById()` - searches the model with specified id and feature and returns first result. Feature is optional. Usage example:
 ```php
 // Searching a model with id = '1' and feature = 'pluginOptions'
