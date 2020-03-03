@@ -136,20 +136,37 @@ $model = new OptionsModel('1', 'pluginOptions');
 $id = $model->getId();                          // = '1'
 $feature = $model->getFeature();                // = 'pluginOptions'
 ```
+Or you can create a model with null id and/or feature:
+```php
+// Creating of the new model with id = '1' and feature = ''
+$model = new OptionsModel('1');
 
-//todo show empty
+$id = $model->getId();                          // = '1'
+$feature = $model->getFeature();                // = '' Note, that this is empty string, not null
 
+// Creating of the new model with id = random UUID and feature = 'pluginOptions'
+$model = new OptionsModel(null, 'pluginOptions');
+
+$id = $model->getId();                          // = stored UUID
+$feature = $model->getFeature();                // = 'pluginOptions'
+
+// Creating of the new model with id = random UUID and feature = ''
+$model = new OptionsModel(null);
+
+$id = $model->getId();                          // = stored UUID
+$feature = $model->getFeature();                // = '' Note, that this is empty string, not null
+```
 
 #### Built-in timestamps
 You can get these values by using `getCreatedAt()` and `getUpdatedAt()` methods.
 For example, you can use it like this:
 ```php
 // Creating a model.
-$model = new OptionsModel('1', 'pluginOptions');
+$model = new OptionsModel('1');
 
 //Getting creating date and last update date.
-$createdDate = $model->getCreatedAt();          // Returns a date of creating model //todo auto
-$updatedDate = $model->getUpdatedAt();          // Returns null since the model has not yet been updated //todo manual
+$createdDate = $model->getCreatedAt();          // Returns a date of creating model. Its value would be automatically assigned as current date and time.
+$updatedDate = $model->getUpdatedAt();          // Returns null since the model has not yet been updated. By default this value is null. You need to change it manually with setUpdatedAt() method.
 
 // Saving the model with null-updatedAt value. Loaded model would have null in updatedAt field as well.
 $model->save();
@@ -165,7 +182,7 @@ The model has 3 tag-fields in it. Each tag can be used to describe some property
 For example, you can store all tags values like this:
 ```php
 // Creating a new model.
-$model = new OptionsModel('1', 'pluginOptions');
+$model = new OptionsModel('1');
 
 // Setting tags values and saving the model.
 $model->setTag_1('option');
@@ -175,66 +192,74 @@ $model->setTag_3('token');
 $model->save();
 ```
 
-You can use them to easily search all models with required tags.\
-To set or get these properties you need to use `getTag_№()` and `setTag_№()` where № is a number of desired tag. 
+You can use them to easily find all models with required tags.\ 
 
 #### Custom fields
-//todo magic methods
-//todo example
-//todo serialize restrictions
-
-- `data` - an array of variable fields, that you can modify as you want. You can use all values that you want, except this types:
-    - `resource`
-    - anonymous classes and functions
-    - some innate PHP-objects. [More detailed info here.](https://www.php.net/manual/en/function.serialize.php "More detailed info here.")
-
-To set data value you need to use magic `__set()` method in a model:
+All custom fields is stored via under the hood php methods. To use them you can simply access undeclared model field and assign it some value:
 ```php
 $model->userField = 'userValue';
 $model->userField2 = 'userValue2';
 ...
 ```
-The same goes for getting data values - you need to use magic `__get()` method in a model:
+
+To get that values you need to call undeclared fields as well:
 ```php
 $userValue = $model->userField;                 // = 'userValue'
 $userValue2 = $model->userField2;               // = 'userValue2'
 ...
 ```
-On model save `data` with all its fields would be stored as serialized value in DB.
+For more detailed info about this methods you can visit [this page](https://www.php.net/manual/ru/language.oop5.magic.php "this page").
+
+All custom fields are stored in `data` array. You can use all values that you want, except this types:
+    - `resource`
+    - anonymous classes and functions
+    - some innate PHP-objects. [More detailed info here.](https://www.php.net/manual/en/function.serialize.php "More detailed info here.")
+
+When saving the model, the `data` with all its fields would be stored as serialized value in DB.
 
 ### Find models in DB
-To find existing models from DB you can choose one of search options:
-- `findById()` - searches the model with specified id and feature and returns first result. Feature is optional. Usage example:
+To find existing models from DB you can choose one of find options:
+- `findById()` - finds the model with specified id and feature and returns first result. Feature is optional. Usage example:
 ```php
-// Searching a model with id = '1' and feature = 'pluginOptions'
+// Finding a model with id = '1' and feature = 'pluginOptions'
 $model = CustomModelClass::findById(
-    '1',                                        // id to search for
-    'pluginOptions'                             // feature to search for
+    '1',                                        // id to find
+    'pluginOptions'                             // feature to find
+);
+
+// Finding a model with id = '2' and feature = ''
+$model = CustomModelClass::findById(
+    '2',                                        // id to find
+    ''                                          // feature to find
 );
 ```
-- `findByIds()` - searches all models with array of specified ids and feature. Feature is optional. Usage example:
+- `findByIds()` - finds all models with array of specified ids and feature. Feature is optional. Usage example:
 ```php
-// Searching all models with ids '1' and '2' regardless of their feature
+// Finding all models with ids '1' and '2' and feature = ''
 $models = CustomModelClass::findByIds(
-    ['1', '2'],                                 // Array of ids to search for
-    ''                                          // feature to search for
+    ['1', '2'],                                 // Array of ids to find
+    ''                                          // feature to find
+);
+
+// Finding all models with feature 'pluginOptions' regardless of their id
+$models = CustomModelClass::findByIds(
+    [],                                         // Array of ids to find
+    'pluginOptions'                             // feature to find
 );
 ```
-- `findMany()` - searches all models with specified feature and all represented tags.
-You can leave any of tags blank to ignore this field when searching.
+- `findMany()` - finds all models with specified feature and all represented tags.
+You can leave any of tags blank to ignore this field when finding.
 Also you can add Limit and Sort to get data in the desired format. Usage example:
 ```php
-// Searching all models with feature = 'pluginOptions', tag_1 = 'option', tag_2 = 'authentication' OR 'authorization' regardless of tag_3.
+// Finding all models with feature = 'pluginOptions', tag_1 = 'option', tag_2 = 'authentication' OR 'authorization' regardless of tag_3.
 // Result would contain 10 models starting from 5th and sorted by ids in ascending order.
 $models = CustomModelClass::findMany(
-    ['pluginOptions'],                          // Array of features to search
-    ['option'],                                 // Array of values to search as tag_1
-    ['authentication', 'authorization'],        // Array of values to search as tag_2
-    [],                                         // Array of values to search as tag_3
-    new Limit('10', '5'),                       // Limit accepts a limit of results and offset in constructor. In this
-                                                // Example result would contain 10 models starting from 5th.
-    new Sort(Sort::BY_ID, Sort::ASC)            // Sort accepts a field to sort and direction of sorting in constructor.
+    ['pluginOptions'],                          // Array of features to find
+    ['option'],                                 // Array of values to find as tag_1
+    ['authentication', 'authorization'],        // Array of values to find as tag_2
+    [],                                         // Array of values to find as tag_3
+    new Limit('10', '5'),                       // Standard SQL Limit with limit and offset
+    new Sort(Sort::BY_ID, Sort::ASC)            // Standard SQL Sort with field and direction
                                                 // All values describes in Sort class as constants, so you can pick required field and direction.
-                                                // In this example all results would be sorted by id field in ascending order.
 );
 ```
