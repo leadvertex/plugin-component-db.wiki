@@ -75,10 +75,10 @@ Easiest way to use Meedoo in this case - use it with sqlite base. For example yo
 ```php
 Connector::init(new Medoo([
     'database_type' => 'sqlite',
-    'database_file' => 'path_to_db.db' //file will be created if not exists
+    'database_file' => 'path_to_db.db' // File will be created if not exists
 ]));
 
-Connector::setCompanyId('1'); //all models in selected company should have unique ids
+Connector::setCompanyId('1'); // All models in selected company should have unique ids
 ```
 Also you can get Medoo DB and company id from initialized connector using `Connector:db()` and `Connector:getCompanyId()` methods.
 
