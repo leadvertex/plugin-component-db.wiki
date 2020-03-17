@@ -157,10 +157,6 @@ $id = $model->getId();                          // = stored UUID
 $feature = $model->getFeature();                // = '' Note, that this is empty string, not null
 ```
 
-Model also has a `bool` property `inCurrentCompany`, which means that you can specify the search scope for the `findMany()` method.
-By default its value is `true`, and it means that `findMany()` would search models only in current company.\
-If you set this property to `false`, you can search models in all companies.
-
 #### Built-in timestamps
 You can get these values by using `getCreatedAt()` and `getUpdatedAt()` methods.
 For example, you can use it like this:
@@ -253,7 +249,11 @@ $models = CustomModelClass::findByIds(
 ```
 - `findMany()` - finds all models with specified feature and all represented tags.
 You can leave any of tags blank to ignore this field when finding.
-Also you can add Limit and Sort to get data in the desired format. Usage example:
+Also you can add Limit and Sort to get data in the desired format.\
+Last argument for the method is a `bool` property `inCurrentCompany`, which means that you can specify the search scope for the `findMany()` method.
+By default its value is `true`, and it means that `findMany()` would search models only in current company.\
+If you set this property to `false`, you can search models in all companies.\
+Usage example:
 ```php
 // Finding all models with feature = 'pluginOptions', tag_1 = 'option', tag_2 = 'authentication' OR 'authorization' regardless of tag_3.
 // Result would contain 10 models starting from 5th and sorted by ids in ascending order.
@@ -263,7 +263,7 @@ $models = CustomModelClass::findMany(
     ['authentication', 'authorization'],        // Array of values to find as tag_2
     [],                                         // Array of values to find as tag_3
     new Limit('10', '5'),                       // Standard SQL Limit with limit and offset
-    new Sort(Sort::BY_ID, Sort::ASC)            // Standard SQL Sort with field and direction
-                                                // All values describes in Sort class as constants, so you can pick required field and direction.
+    new Sort(Sort::BY_ID, Sort::ASC),           // Standard SQL Sort with field and direction. All values describes in Sort class as constants, so you can pick required field and direction.
+    false                                       // Setting inCurrentCompany to false. This means that the search will be performed on all models in the database, and not just on the models of the current company.
 );
 ```
