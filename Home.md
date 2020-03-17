@@ -157,7 +157,7 @@ $id = $model->getId();                          // = stored UUID
 $feature = $model->getFeature();                // = '' Note, that this is empty string, not null
 ```
 
-Model also has a `bool` property `inCurrentCompany`, which means that you can specify the search scope for the `findMany()` method
+Model also has a `bool` property `inCurrentCompany`, which means that you can specify the search scope for the `findMany()` method.
 By default its value is `true`, and it means that `findMany()` would search models only in current company.\
 If you set this property to `false`, you can search models in all companies.
 
