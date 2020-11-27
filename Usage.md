@@ -32,12 +32,13 @@ class User extends Model
     }
 }
 ```
-Как вы могли заметить, мы написали метод `public static function schema(): array.
+Класс должен наследоваться от `Model`.
+Как вы могли заметить, мы написали метод `public static function schema(): array`.
 Данный метод, возвращает схему, по которой будет создана таблица в базе.
-В ней должны содержаться все поля класса, которые необходимо записывать в базу. Подробнее о схеме в соответствующем разделе.
+В ней должны содержаться все поля класса, которые необходимо записывать в базу. Подробнее о схеме в соответствующем [разделе документации](). //todo
 Так же, мы инициализируем поле `$id`, которое объявлено в классе [`Model`](#Model).
 Обратите внимание, что поле `id` не было добавлено в схему. Сделано это намерено, так как оно добавится автоматически.
-Рекомендуется, в `$id` передавать с генерированный `uuid`, например, при помощи `Ramsey\Uuid\`
+Рекомендуется, в `$id` передавать с генерированный `uuid`, например, при помощи `Ramsey\Uuid\`, как в следующем примере.
 
 Пример записи модели `User` в базу и чтения из нее:
 
@@ -52,6 +53,7 @@ $tester = new CommandTester($command);
 $tester->execute([]);
 
 $model = new User();
+$model->setId(Uuid::uuid4())
 $model->name = 'Sasha';
 $model->age = 25;
 $id = $model->getId();
@@ -79,15 +81,30 @@ $tester->execute([]);
 |0f8169f8-ffb6-4801-8791-8008476acbeb|Sasha|25|
 
 
-Для того, что-бы найти модель, можно воспользоваться одним из методов `find`, объявленных в классе `Model`. Подробнее об этих методах и их особенностях в соответствующем разделе.
+Для того, что-бы найти модель, можно воспользоваться методами для поиска, объявленными в классе `Model`. Давайте попробуем найти сохраненную модель:
+
+```
+$findModelById = User::findById(1);
+echo $findModelById->name; // возвращает 'Sasha'
+echo $findModelById->age; // возвращает '25'
+echo $findModelById->getId(); // возвращает '1'
+
+$findModelByIds = User::findByIds([1, 2, 3, 4]);
+echo var_dump($findModelByIds); // возвращает array(1) { [1]=> object(Leadvertex\Plugin\Components\User) }
+echo $findModelById[1]->name; // возвращает 'Sasha'
+echo $findModelById[1]->age; // возвращает '25'
+echo $findModelById[1]->getId(); // возвращает '1'
+
+$findModelByCondition = User::findByCondition(['name' => 'Sasha']);
+echo var_dump($findModelByCondition); // возвращает array(1) { [1]=> object(Leadvertex\Plugin\Components\User) }
+echo $findModelByCondition[1]->name; // возвращает 'Sasha'
+echo $findModelByCondition[1]->age; // возвращает '25'
+echo $findModelByCondition[1]->getId(); // возвращает '1'
+```
+
+Подробнее об этих методах и их особенностях в соответствующем [разделе документации](). //todo
 
 ### Реализация модели `Post`<a name="post"></a>
-
-Класс `Model` сам использует [`ModelInterface`](#ModelInterface) и практически полностью реализует его.
-
-Поэтому, в примере выше, реализуя класс `User`, использующий [`ModelInterface`](#ModelInterface), мы не указывали явно, что используем его.
-
-Для остальных интерфейсов, необходимо явно указывать какой конкретно интерфейс ваш класс реализует, например: `class Post extends Model implements PluginModelInterface`.
 
 В качестве примера, напишем класс `Post`, у которой, есть два поля: `$address` и `$postcode`:
 ```
@@ -129,15 +146,12 @@ class Post extends Model implements PluginModelInterface
     }
 }
 ```
-
-Класс реализующий интерфейс [`PluginModelInterface`](#PluginModelInterface), не сильно отличается от реализации [`ModelInterface`](#ModelInterface).
-Так происходит, из-за того, что [`PluginModelInterface`](#PluginModelInterface) наследуется от [`ModelInterface`](#ModelInterface) и не объявляет своих методов.
-Единственное отличие, только в названии. Однако, именно из-за этого, данный интерфейс удобно использовать для плагинов.
-Класс `Model`, отличает [`PluginModelInterface`](#PluginModelInterface) и для него создает дополнительные поля, а именно:
+Класс должен наследоваться от `Model` и реализовывать интерфейс [`PluginModelInterface`](#PluginModelInterface).
+В `Model`, для [`PluginModelInterface`](#PluginModelInterface) создает дополнительные поля, а именно:
 - `companyId`
 - `pluginAlias`
 - `pluginId`
-
+Обратите внимание, что в `schema()`, мы снова не объявляем `id`, так же как и `companyId`, `pluginAlias` с `pluginId`. Они будут добавлены автоматически.
 Пример записи модели `Post` в базу и чтения из нее:
 ```
 Connector::config(new Medoo([
@@ -175,7 +189,7 @@ echo $findModel->getPostcode(); // возвращает '123456'
 |---------|-----------|--------|---|-------|--------|
 |1|user|1|1|City|123456|
 
-В таблице видно, что в базе модель, помимо, добавленных нами `address` и `postcode`, содержит дополнительные столбцы. Они добавляются автоматически. 
+В таблице видно, что в базе модель, помимо, добавленных нами `address` и `postcode`, содержит дополнительные столбцы, как уже упоминалось, они добавляются автоматически. 
 
 Давайте, еще раз, сохраним `$postModel` в базу, предварительно изменим ссылку на плагин:
 ```
@@ -183,7 +197,7 @@ Connector::setReference(new PluginReference(2, $pluginAlias, $pluginId));
 $postModel->save();
 ```
 
-После этого в базе появится запись, которая отличается только `companyId`, который мы изменили в `setReference`:
+После этого в базе появится запись, в которой отличается только `companyId`, который мы изменили в `setReference`:
 
 |companyId|pluginAlias|pluginId|id |address|postcode|
 |---------|-----------|--------|---|-------|--------|
@@ -191,12 +205,46 @@ $postModel->save();
 |2|user|1|1|City|123456|
 
 Модель сохранялась одна и та же, однако, в базе, `companyId` у них разные.
-И если, попробовать найти модель, то найдена будет та, для которой ссылка на плагин соответствует установленной в `Connector::setReference()`.
-То есть, в нашем случае, ту, у которой в базе `$companyId = 2`.
-Происходит так из-за того, что для [`PluginModelInterface`](#PluginModelInterface), в качестве уникального идентификатора служат поля
-`companyId + pluginAlias + pluginId + id` и при выполнении записи или чтения модели, данные поля подставляются автоматически. Необходимо это для, того, что бы отличать схожие данные, для разных компаний и пользователей плагина, а так же для того, что бы автоматически предотвращать случайный доступ к чужим данным(другой компании или пользователя).
 
+Давайте попробуем найти сохраненную модель:
+
+```
+$findModelById = Post::findById(1);
+echo $findModelById->address; // возвращает 'City'
+echo $findModelById->postcode; // возвращает '123456'
+echo $findModelById->getId(); // возвращает '1'
+
+$findModelByIds = Post::findByIds([1, 2, 3, 4]);
+echo var_dump($findModelByIds); // возвращает array(1) { [1]=> object(Leadvertex\Plugin\Components\User) }
+echo $findModelById[1]->name; // возвращает 'City'
+echo $findModelById[1]->age; // возвращает '123456'
+echo $findModelById[1]->getId(); // возвращает '1'
+
+$findModelByCondition = Post::findByCondition(['name' => 'Sasha']);
+echo var_dump($findModelByCondition); // возвращает array(1) { [1]=> object(Leadvertex\Plugin\Components\User) }
+echo $findModelByCondition[1]->name; // возвращает 'City'
+echo $findModelByCondition[1]->age; // возвращает '123456'
+echo $findModelByCondition[1]->getId(); // возвращает '1'
+```
+На первый взгляд, поиск осуществляется аналогично прошлому примеру с классом `User`, однако разница есть, так как находится именно та модель, для которой ссылка на плагин соответствует установленной в `Connector::setReference()`.
+То есть, в нашем случае, та, у которой в базе `$companyId = 2`.
+Происходит так из-за того, что для [`PluginModelInterface`](#PluginModelInterface), в качестве уникального идентификатора служат поля
+`companyId + pluginAlias + pluginId + id` и при выполнении записи или чтения модели, данные поля подставляются автоматически. Необходимо это для, того, что бы автоматически предотвращать случайный доступ к чужим данным(другой компании или пользователя).
+
+Что произойдет, если попробовать удалить найденную модель? 
+```
+$findModelById = Post::findById(1);
+$findModelById->delete();
+```
+В базе:
+
+|companyId|pluginAlias|pluginId|id |address|postcode|
+|---------|-----------|--------|---|-------|--------|
+|1|user|1|1|City|123456|
+
+То есть удалилась модель с `id = 1`, но только для компании с `companyId = 2`. Данный другой компании не изменились.
 
 ### Реализация модели `Settings`<a name="settings"></a>
+
 
 
