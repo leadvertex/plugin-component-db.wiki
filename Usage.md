@@ -376,3 +376,108 @@ foreach $models as $model {
 Метод `find()` позволяет найти модель класса, объект которого может существовать в единичном экземпляре(в прим. `Settings`). Потому, что объект может быть только один, не требуется передавать `$id` или другую информацию о нем, так как поиск осуществляется по полям `companyId`, `pluginAlias` и `pluginId`. 
 По этой причине, для подобных классов, стоит использовать только метод `find()`, как наиболее удобный. 
 Учитывая, что остальные классы, которые могут иметь множество экземпляром(в прим. `User` и `Post`), не могут быть найдены только по полям `companyId`, `pluginAlias` и `pluginId`, использования метода `find()` с такими моделями невозможно.
+
+## Реализация сложных классов
+
+Не редка ситуация, когда тип одного из полей вашего класса является сложным. Например `json` или объект другого класса. Для записи и чтения такого поля, необходимо выполнить определенные преобразования в тип, поддерживаемый бд. Приведем примеры реализации подобных классов.
+
+Допустим, у нас есть класс `PostOffice`:
+```
+class PostOffice
+{
+
+    private string $address;
+    private string $postcode;
+
+    public function __construct(string $address, string $postcode)
+    {
+        $this->postcode = $postcode;
+        $this->address = $address;
+    }
+    
+    public function getPostcode(): string
+    {
+        return $this->postcode;
+    }
+
+    public function getAddress(): string
+    {
+        return $this->address;
+    }
+}
+```
+Мы хотим сохранять его:
+```
+class Post extends Model implements PluginModelInterface
+{
+
+    public PostOffice $postOffice;
+
+    public function setId($id)
+    {
+        $this->id = $id;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public static function schema(): array
+    {
+        return [
+            'postOffice' => ['VARCHAR(255)'],
+        ];
+    }
+
+    protected static function beforeWrite(array $data): array
+    {
+        $data['postOffice'] = serialize($data['postOffice']);
+        return $data;
+    }
+
+    protected static function afterRead(array $data): array
+    {
+        $data['postOffice'] = unserialize($data['postOffice']);
+        return $data;
+    }
+}
+```
+
+Как видно в примере, мы переопределили два метода `beforeWrite` и `afterRead`.
+Метод `beforeWrite` выполняется перед записью, а метод `afterRead` сразу после чтения.
+Оба метода принимают на вход массив $data, в котором содержатся все поля класса и возвращают его же.
+
+Давайте попробуем записать модель в базу:
+
+```
+Connector::config(new Medoo([
+    'database_type' => 'sqlite',
+    'database_file' => __DIR__ . '/newDB.db'
+]));
+$companyId = 1;
+$pluginAlias = 'user';
+$pluginId = 1;
+Connector::setReference(new PluginReference($companyId, $pluginAlias, $pluginId));
+
+$command = new CreateTablesCommand();
+$tester = new CommandTester($command);
+$tester->execute([]);
+
+$postOffice = new PostOffice('City', '123456');
+$postModel= new Post();
+
+$postModel->save();
+```
+
+В базе:
+
+|companyId|pluginAlias|pluginId|id |postOffice|
+|---------|-----------|--------|---|-------|
+|1|user|1|df835626-b130-4f59-9363-71caef0ec2ad|O:39:"Leadvertex\Plugin\Components\PostOffice":2:{s:48:" Leadvertex\Plugin\Components\PostOffice address";s:4:"City";s:49:" Leadvertex\Plugin\Components\PostOffice postcode";s:6:"123456";}|
+
+А теперь найдем ее:
+```
+$findModel = Post::find();
+$postOffice = $findModel->postOffice; 
+echo $postOffice->getAddress(); // возвращает 'City'
+echo $postOffice->getPostcode(); // возвращает '123456'
+```
