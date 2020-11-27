@@ -35,7 +35,7 @@ class User extends Model
 Класс должен наследоваться от `Model`.
 Как вы могли заметить, мы написали метод `public static function schema(): array`.
 Данный метод, возвращает схему, по которой будет создана таблица в базе.
-В ней должны содержаться все поля класса, которые необходимо записывать в базу. Подробнее о схеме в соответствующем [разделе документации](). //todo
+В ней должны содержаться все поля класса, которые необходимо записывать в базу. Подробнее о схеме в соответствующем [разделе документации](#schema).
 Так же, мы инициализируем поле `$id`, которое объявлено в классе [`Model`](#Model).
 Обратите внимание, что поле `id` не было добавлено в схему. Сделано это намерено, так как оно добавится автоматически.
 Рекомендуется, в `$id` передавать с генерированный `uuid`, например, при помощи `Ramsey\Uuid\`, как в следующем примере.
@@ -102,7 +102,7 @@ echo $findModelByCondition[1]->age; // возвращает '25'
 echo $findModelByCondition[1]->getId(); // возвращает '1'
 ```
 
-Подробнее об этих методах и их особенностях в соответствующем [разделе документации](). //todo
+Подробнее об этих методах и их особенностях в соответствующем [разделе документации](#findMethod).
 
 ### Реализация модели `Post`<a name="post"></a>
 
@@ -171,7 +171,7 @@ $postModel = new Post('City', '123456');
 $postModel->setId(1);
 $postModel->save();
 
-$findModel = SimplePost::findById(1);
+$findModel = Post::findById(1);
 echo $findModel->getAddress(); // возвращает 'City'
 echo $findModel->getPostcode(); // возвращает '123456'
 ```
@@ -246,5 +246,78 @@ $findModelById->delete();
 
 ### Реализация модели `Settings`<a name="settings"></a>
 
+В качестве примера, напишем класс `Settings`, у которой, есть два поля: `$deliveryType` и `$packType`:
+```
+class Settings extends Model implements SinglePluginModelInterface
+{
 
+    public string $deliveryType;
+
+    public string $packType;
+
+    /**
+     * @inheritDoc
+     */
+    public static function schema(): array
+    {
+        return [
+            'deliveryType' => ['VARCHAR(255)'],
+            'packType' => ['VARCHAR(255)'],
+        ];
+    }
+}
+```
+
+Аналогично прошлым примерам, пишем метод `schema()`. Вы могли заметить, что в данном примере не инициализируется поле `id`, происходит так специально, так как объект данного класса может быть только один в базе.
+
+Давайте попробуем записать модель `Post` в базу, после чего, найдем ее и изменим:
+
+```
+Connector::config(new Medoo([
+    'database_type' => 'sqlite',
+    'database_file' => __DIR__ . '/newDB.db'
+]));
+$companyId = 1;
+$pluginAlias = 'user';
+$pluginId = 1;
+Connector::setReference(new PluginReference($companyId, $pluginAlias, $pluginId));
+
+$command = new CreateTablesCommand();
+$tester = new CommandTester($command);
+$tester->execute([]);
+
+$settingModel = new Setting();
+$settingModel->deliveryType = 'Посылка до 10 кг';
+$settingModel->packType = 'Коробка "S"';
+$settingModel->save();
+
+$findModel = Setting::find();
+echo $findModel->deliveryType; // возвращает 'Посылка до 10 кг'
+echo $findModel->packType; // возвращает 'Коробка "S"'
+
+Settings::freeUpMemory();
+
+$findModel = Settings::find();
+$findModel->deliveryType = 'Посылка до 5 кг';
+$findModel->save();
+
+echo Settings::find()->deliveryType; // возвращает 'Посылка до 5 кг'
+```
+
+Как видно в примере, поиск модели осуществляется с помощью метода `find()`, он не принимает ни каких параметров, так как в базе может существовать только один объект данного класса, для каждого набора `companyId + pluginAlias + pluginId + id`. То есть, если в `Connector::setReference`, передать `PluginReference`, с другим набором `companyId`, `pluginAlias`, `pluginId`, после чего, сохранить модель, то в базе, будет создана еще одна запись, соответствующая текущим `companyId + pluginAlias + pluginId + id`.
+
+## Схема <a name="schema"></a>
+
+Схема - это массив, содержащий в себе название поля(индекс) и его тип(значение).
+Пример схемы:
+```
+[
+    'name' => ['VARCHAR(255)'],
+    'age' => ['INT'],
+    'weight' => ['FLOAT']
+];
+Тип поля может быть любой, поддерживаемый ваше базой данных.
+```
+
+## Методы для поиска моделей <a name="findMethod"></a>
 
