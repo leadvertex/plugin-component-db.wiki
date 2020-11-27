@@ -216,8 +216,8 @@ echo $findModelById->getId(); // возвращает '1'
 
 $findModelByIds = Post::findByIds([1, 2, 3, 4]);
 echo var_dump($findModelByIds); // возвращает array(1) { [1]=> object(Leadvertex\Plugin\Components\User) }
-echo $findModelById[1]->name; // возвращает 'City'
-echo $findModelById[1]->age; // возвращает '123456'
+echo $findModelById[1]->address; // возвращает 'City'
+echo $findModelById[1]->postcode; // возвращает '123456'
 echo $findModelById[1]->getId(); // возвращает '1'
 
 $findModelByCondition = Post::findByCondition(['name' => 'Sasha']);
@@ -267,7 +267,7 @@ class Settings extends Model implements SinglePluginModelInterface
     }
 }
 ```
-
+Класс должен наследоваться от `Model` и реализовывать интерфейс [`SinglePluginModelInterface`](#SinglePluginModelInterface).
 Аналогично прошлым примерам, пишем метод `schema()`. Вы могли заметить, что в данном примере не инициализируется поле `id`, происходит так специально, так как объект данного класса может быть только один в базе.
 
 Давайте попробуем записать модель `Post` в базу, после чего, найдем ее и изменим:
@@ -321,3 +321,47 @@ echo Settings::find()->deliveryType; // возвращает 'Посылка д�
 
 ## Методы для поиска моделей <a name="findMethod"></a>
 
+Есть 4 метода для поиска:
+
+- `public static function findById(string $id): ?self` метод принимает `$id`, и возвращает найденную модель.
+- `public static function findByIds(array $ids): array` метод принимает на вход массив `$ids` и возвращает массив найденных моделей.
+- `public static function findByCondition(array $where): array` метод принимает массив `$where` и возвращает массив найденных моделей.
+- `find()` - ничего не принимает и возвращает одну модель, может использоваться только для модели, которые имеют один экземпляр и реализующей [`SinglePluginModelInterface`](#SinglePluginModelInterface).
+
+### Массив `$where`
+
+Это массив условий для поиска. Подробнее о синтаксисе `where` в [документации `Medoo`](https://medoo.in/api/where).
+
+Приведем несколько примеров использования:
+
+Пусть в таблице есть несколько моделей `User`
+|id |name|age|
+|---|----|---|
+|0f8169f8-ffb6-4801-8791-8008476acbeb|Sasha|25|
+|750cb54c-c35e-4e11-a9cd-37559cce7a0c|Marina|25|
+|7748576c-8d8f-4d70-8fa8-bc1a4cb78f9f|Viktoria|18|
+|f81c1ccb-72c4-4e97-91e4-8418320a43eb|Daria|38|
+|31fa349b-31f2-4947-80ea-c80a201118ec|Dima|40|
+ 
+```
+$model = User::findByCondition(['name' => 'Marina'])
+foreach $models as $model {
+   echo $model->name; // возвращает 'Marina'
+   echo $model->age; // возвращает '25'
+   echo $model->getId(); // возвращает '750cb54c-c35e-4e11-a9cd-37559cce7a0c'
+}
+
+$models = User::findByCondition(['age' => '25'])
+foreach $models as $model {
+   echo $model->name; // возвращает 'Marina' / 'Sasha'
+   echo $model->age; // возвращает '25' / '25`
+   echo $model->getId(); // возвращает '750cb54c-c35e-4e11-a9cd-37559cce7a0c' / `0f8169f8-ffb6-4801-8791-8008476acbeb`
+}
+
+$models = User::findByCondition(['age[>]' => '30'])
+foreach $models as $model {
+   echo $model->name; // возвращает 'Daria' / 'Dima'
+   echo $model->age; // возвращает '38' / '40`
+   echo $model->getId(); // возвращает 'f81c1ccb-72c4-4e97-91e4-8418320a43eb' / `31fa349b-31f2-4947-80ea-c80a201118ec`
+}
+```
