@@ -462,9 +462,10 @@ $command = new CreateTablesCommand();
 $tester = new CommandTester($command);
 $tester->execute([]);
 
-$postOffice = new PostOffice('City', '123456');
 $postModel= new Post();
-
+$postModel->postOffice = new PostOffice('City', '123456');
+$id = Uuid::uuid4();
+$postModel->setId($id);
 $postModel->save();
 ```
 
@@ -476,8 +477,8 @@ $postModel->save();
 
 А теперь найдем ее:
 ```
-$findModel = Post::find();
-$postOffice = $findModel->postOffice; 
+$findModel = Post::findById($id);
+$postOffice = $findModel->postOffice;
 echo $postOffice->getAddress(); // возвращает 'City'
 echo $postOffice->getPostcode(); // возвращает '123456'
 ```
