@@ -482,3 +482,103 @@ $postOffice = $findModel->postOffice;
 echo $postOffice->getAddress(); // возвращает 'City'
 echo $postOffice->getPostcode(); // возвращает '123456'
 ```
+
+Попробуем еще раз сохранить класс `PostOffice`, но теперь в формате json:
+
+```
+class Post extends Model implements PluginModelInterface
+{
+
+    public PostOffice $postOffice;
+
+    /**
+     * @param PostOffice $postOffice
+     */
+
+    public function setPostOffice(PostOffice $postOffice): void
+    {
+        $this->postOffice = $postOffice;
+    }
+
+    public function setId($id)
+    {
+        $this->id = $id;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public static function schema(): array
+    {
+        return [
+            'postOffice' => ['VARCHAR(255)'],
+        ];
+    }
+
+    protected static function beforeWrite(array $data): array
+    {
+        $postOffice = $data['postOffice'];
+        $data['postOffice'] = json_encode(self::postOfficeToArray($postOffice));
+        return $data;
+    }
+
+    protected static function afterRead(array $data): array
+    {
+        $postArray = json_decode($data['postOffice'], true);
+        $data['postOffice'] = new PostOffice($postArray['address'], $postArray['postcode']);
+        return $data;
+    }
+
+    private static function postOfficeToArray(PostOffice $postOffice): array
+    {
+        return ['address' => $postOffice->getAddress(), 'postcode' => $postOffice->getPostcode()];
+    }
+
+    public function getPostcode(): string
+    {
+        return $this->postOffice->getPostcode();
+    }
+
+    public function getAddress(): string
+    {
+        return $this->postOffice->getAddress();
+    }
+}
+```
+Запишем модель в базу:
+
+```
+Connector::config(new Medoo([
+    'database_type' => 'sqlite',
+    'database_file' => __DIR__ . '/newDB.db'
+]));
+$companyId = 1;
+$pluginAlias = 'user';
+$pluginId = 1;
+Connector::setReference(new PluginReference($companyId, $pluginAlias, $pluginId));
+
+$command = new CreateTablesCommand();
+$tester = new CommandTester($command);
+$tester->execute([]);
+
+$postOffice = new PostOffice('City', '123456');
+$postModel = new Post();
+$id = Uuid::uuid4();
+$postModel->setId($id);
+$postModel->setPostOffice($postOffice);
+$postModel->save();
+```
+
+В базе:
+
+|companyId|pluginAlias|pluginId|id |postOffice|
+|---------|-----------|--------|---|-------|
+|1|user|1|1df95f06-c881-43fa-8cf6-6cd1c9e01f70|{"address":"City","postcode":"123456"}|
+
+И найдем ее:
+```
+Post::freeUpMemory();
+$findModel = Post::findById($id);
+echo $findModel->getAddress(); // возвращает 'City'
+echo $findModel->getPostcode(); // возвращает '123456'
+```
