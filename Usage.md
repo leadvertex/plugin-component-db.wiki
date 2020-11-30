@@ -127,16 +127,13 @@ class Shipment extends Model implements \Leadvertex\Plugin\Components\Db\PluginM
     public string $address;
     public string $postcode;
 
-    public function __construct(string $address, string $postcode)
+    public function __construct($id, string $address, string $postcode)
     {
+        $this->id = $id;
         $this->postcode = $postcode;
         $this->address = $address;
     }
 
-    public function setId($id) {
-        $this->id = $id;
-    }
-    
     public function getAddress(): string
     {
         return $this->address;
@@ -171,12 +168,11 @@ $pluginId = 1;
 $reference = new \Leadvertex\Plugin\Components\Db\Components\PluginReference($companyId, $pluginAlias, $pluginId);
 Connector::setReference($reference);
 
-$shipmentModel = new Shipment('City', '123456');
-$shipmentModel->setId(1);
+$shipmentModel = new Shipment(1, 'Moscow', '123456');
 $shipmentModel->save();
 
 $findModel = Shipment::findById(1);
-echo $findModel->getAddress(); // возвращает 'City'
+echo $findModel->getAddress(); // возвращает 'Moscow'
 echo $findModel->getPostcode(); // возвращает '123456'
 ```
 
@@ -191,45 +187,88 @@ echo $findModel->getPostcode(); // возвращает '123456'
 
 |companyId|pluginAlias|pluginId|id |address|postcode|
 |---------|-----------|--------|---|-------|--------|
-|1|user|1|1|City|123456|
+|1|user|1|1|Moscow|123456|
 
 В таблице видно, что в базе модель, помимо, добавленных нами `address` и `postcode`, содержит дополнительные столбцы, как уже упоминалось, они добавляются автоматически. 
 
-Давайте, еще раз, сохраним `$postModel` в базу, предварительно изменим ссылку на плагин:
+Давайте изменим ссылку на плагин:
 ```php
 Connector::setReference(new PluginReference(2, $pluginAlias, $pluginId));
-$postModel->save();
+```
+После чего сохраним еще одну модель, с теми же значениями:
+```php
+$newShipmentModel = new Shipment(1, 'Moscow', '123456');
+$newShipmentModel->save();
 ```
 
 После этого в базе появится запись, в которой отличается только `companyId`, который мы изменили в `setReference`:
 
 |companyId|pluginAlias|pluginId|id |address|postcode|
 |---------|-----------|--------|---|-------|--------|
-|1|user|1|1|City|123456|
-|2|user|1|1|City|123456|
+|1|user|1|1|Moscow|123456|
+|2|user|1|1|Moscow|123456|
 
-Модель сохранялась одна и та же, однако, в базе, `companyId` у них разные.
+Модели сохранялись с одинаковыми полями и $id, однако, в базе, `companyId` у них разные.
 
-Давайте попробуем найти сохраненную модель:
+Добавим еще одну модель:
+```php
+$newShipmentModel = new Shipment(2, 'New York', '123456');
+$newShipmentModel->save();
+``` 
+
+В базе:
+
+|companyId|pluginAlias|pluginId|id |address|postcode|
+|---------|-----------|--------|---|-------|--------|
+|1|user|1|1|Moscow|123456|
+|2|user|1|1|Moscow|123456|
+|2|user|1|2|New York|123456|
+
+Давайте попробуем найти модель:
 
 ```php
 $findModelById = Shipment::findById(1);
-echo $findModelById->address; // возвращает 'City'
+echo $findModelById->address; // возвращает 'Moscow'
 echo $findModelById->postcode; // возвращает '123456'
 echo $findModelById->getId(); // возвращает '1'
 
 $findModelByIds = Shipment::findByIds([1, 2, 3, 4]); // массив индексируется в соответствии с id
-echo $findModelById[1]->address; // возвращает 'City'
+echo $findModelById[1]->address; // возвращает 'Moscow'
+echo $findModelById[1]->postcode; // возвращает '123456'
+echo $findModelById[1]->getId(); // возвращает '1'
+echo $findModelById[2]->address; // возвращает 'New York'
+echo $findModelById[2]->postcode; // возвращает '123456'
+echo $findModelById[2]->getId(); // возвращает '1'
+
+$findModelByCondition = Post::findByCondition(['address' => 'New York']); // массив индексируется в соответствии с id
+echo $findModelByCondition[2]->name; // возвращает 'New York'
+echo $findModelByCondition[2]->age; // возвращает '123456'
+echo $findModelByCondition[2]->getId(); // возвращает '2'
+```
+Сменим ссылку на плагин:
+
+```php
+Connector::setReference(new PluginReference(1, $pluginAlias, $pluginId));
+```
+
+По пробуем теперь найти модели:
+
+```php
+$findModelById = Shipment::findById(1);
+echo $findModelById->address; // возвращает 'Moscow'
+echo $findModelById->postcode; // возвращает '123456'
+echo $findModelById->getId(); // возвращает '1'
+
+$findModelByIds = Shipment::findByIds([1, 2, 3, 4]); // массив индексируется в соответствии с id
+echo $findModelById[1]->address; // возвращает 'Moscow'
 echo $findModelById[1]->postcode; // возвращает '123456'
 echo $findModelById[1]->getId(); // возвращает '1'
 
-$findModelByCondition = Post::findByCondition(['name' => 'Sasha']); // массив индексируется в соответствии с id
-echo $findModelByCondition[1]->name; // возвращает 'City'
-echo $findModelByCondition[1]->age; // возвращает '123456'
-echo $findModelByCondition[1]->getId(); // возвращает '1'
+$findModelByCondition = Post::findByCondition(['address' => 'New York']); // массив индексируется в соответствии с id
+print_r($findModelByCondition); // возвращает 'Array()' 
 ```
-На первый взгляд, поиск осуществляется аналогично прошлому примеру с классом `User`, однако разница есть, так как находится именно та модель, для которой ссылка на плагин соответствует установленной в `Connector::setReference()`.
-То есть, в нашем случае, та, у которой в базе `$companyId = 2`.
+
+Как видите, находятся только те модели, для которой ссылка на плагин соответствует установленной в `Connector::setReference()`.
 Происходит так из-за того, что для [`PluginModelInterface`](#PluginModelInterface), в качестве уникального идентификатора служат поля
 `companyId + pluginAlias + pluginId + id` и при выполнении записи или чтения модели, данные поля подставляются автоматически. Необходимо это для, того, что бы автоматически предотвращать случайный доступ к чужим данным(другой компании или пользователя).
 
@@ -242,9 +281,10 @@ $findModelById->delete();
 
 |companyId|pluginAlias|pluginId|id |address|postcode|
 |---------|-----------|--------|---|-------|--------|
-|1|user|1|1|City|123456|
+|1|user|1|2|Moscow|123456|
+|2|user|1|2|New York|123456|
 
-То есть удалилась модель с `id = 1`, но только для компании с `companyId = 2`. Данный другой компании не изменились.
+То есть удалилась модель с `id = 1`, но только для компании с `companyId = 1`, так как именно для нее установленна ссылка на плагин. Данный другой компании не изменились.
 
 ### Реализация модели `Settings`<a name="settings"></a>
 
