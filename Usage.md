@@ -14,7 +14,7 @@
 
 В качестве примера, напишем класс `User`, у которой, есть два поля: `$name` и `$age`:
 ```php
-class User extends Model
+class User extends \Leadvertex\Plugin\Components\Db\Model
 {
     public string $name;
     public int $age;
@@ -47,7 +47,7 @@ class User extends Model
 Пример записи модели `User` в базу и чтения из нее:
 
 ```php
-Connector::config(new Medoo([
+\Leadvertex\Plugin\Components\Db\Components\Connector::config(new Medoo([
     'database_type' => 'sqlite',
     'database_file' => __DIR__ . '/newDB.db'
 ]));
@@ -67,7 +67,7 @@ $findModel = User::findById($id);
 echo $findModel->name; // возвращает 'Sasha'
 echo $findModel->age; // возвращает '25'
 ```
-В примере, мы сначала инициализируем базу, при помощи класса `Connector`. Для этого, используем статичный метод `config`, в который передаем объект класса `Medoo`. [Документация Medoo](https://medoo.in/api/new).
+В примере, мы сначала инициализируем базу, при помощи класса `\Leadvertex\Plugin\Components\Db\Components\Connector`. Для этого, используем статичный метод `config`, в который передаем объект класса `Medoo`. [Документация Medoo](https://medoo.in/api/new).
 
 Для того, что-бы модель сохранялась в базу, необходимо создать таблицу в базе, предварительно, инициализировав бд. Сделать это можно, используя консольную команду:
 `php console.php db:create-tables` или как в примере
@@ -112,7 +112,7 @@ echo $findModelByCondition[1]->getId(); // возвращает '1'
 
 В качестве примера, напишем класс `Shipment`, у которой, есть два поля: `$address` и `$postcode`:
 ```php
-class Shipment extends Model implements PluginModelInterface
+class Shipment extends Model implements \Leadvertex\Plugin\Components\Db\PluginModelInterface
 {
 
     public string $address;
@@ -147,7 +147,7 @@ class Shipment extends Model implements PluginModelInterface
     }
 }
 ```
-Класс должен наследоваться от `Model` и реализовывать интерфейс [`PluginModelInterface`](#PluginModelInterface).
+Класс должен наследоваться от `Model` и реализовывать интерфейс [`\Leadvertex\Plugin\Components\Db\PluginModelInterface`](#PluginModelInterface).
 В `Model`, для [`PluginModelInterface`](#PluginModelInterface) создает дополнительные поля, а именно:
 - `companyId`
 - `pluginAlias`
@@ -163,7 +163,8 @@ Connector::config(new Medoo([
 $companyId = 1;
 $pluginAlias = 'user';
 $pluginId = 1;
-Connector::setReference(new PluginReference($companyId, $pluginAlias, $pluginId));
+$reference = new \Leadvertex\Plugin\Components\Db\Components\PluginReference($companyId, $pluginAlias, $pluginId);
+Connector::setReference($reference);
 
 $command = new CreateTablesCommand();
 $tester = new CommandTester($command);
@@ -179,7 +180,7 @@ echo $findModel->getPostcode(); // возвращает '123456'
 ```
 
 Аналогично примеру с `User`, инициализируем бд и создаем таблицу в ней, для нашей модели. Но теперь еще и устанавливаем ссылку на плагин.
-Делаем это при помощи статичного метода `setReference` в классе `Connector`. Передаем в него объект `PluginReference`, который в себе содержит три поля:
+Делаем это при помощи статичного метода `setReference` в классе `Connector`. Передаем в него объект `\Leadvertex\Plugin\Components\Db\Components\PluginReference`, который в себе содержит три поля:
 - `companyId` - Идентификатор компании, которая использует плагин.
 - `pluginAlias` - Псевдоним плагина(от чьего имени исполняется)
 - `pluginId` - Идентификатор плагина
@@ -250,7 +251,7 @@ $findModelById->delete();
 
 В качестве примера, напишем класс `Settings`, у которой, есть два поля: `$deliveryType` и `$packType`:
 ```php
-class Settings extends Model implements SinglePluginModelInterface
+class Settings extends Model implements \Leadvertex\Plugin\Components\Db\SinglePluginModelInterface
 {
 
     public string $deliveryType;
@@ -269,7 +270,7 @@ class Settings extends Model implements SinglePluginModelInterface
     }
 }
 ```
-Класс должен наследоваться от `Model` и реализовывать интерфейс [`SinglePluginModelInterface`](#SinglePluginModelInterface).
+Класс должен наследоваться от `Model` и реализовывать интерфейс [`\Leadvertex\Plugin\Components\Db\SinglePluginModelInterface`](#SinglePluginModelInterface).
 Аналогично прошлым примерам, пишем метод `schema()`. Вы могли заметить, что в данном примере не инициализируется поле `id`, происходит так специально, так как объект данного класса может быть только один в базе.
 
 Давайте попробуем записать модель `Post` в базу, после чего, найдем ее и изменим:
