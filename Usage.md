@@ -2,7 +2,7 @@
 
 ### Модель
 
-Модель - это класс, который наследуется от класса [`\Leadvertex\Plugin\Components\Db\Model`](#Model) и позволяет сохранять поля класса в базу.
+Модель - это класс, который наследуется от [`\Leadvertex\Plugin\Components\Db\Model`](#Model) и позволяет сохранять объект в базу.
 Существует три возможных сценария использования:
 - для любого класса(ниже пример [`User`](#user))
 - для классов плагина(ниже пример [`Post`](#post))
@@ -316,8 +316,8 @@ echo Settings::find()->deliveryType; // возвращает 'Посылка д�
     'age' => ['INT'],
     'weight' => ['FLOAT']
 ];
-Тип поля может быть любой, поддерживаемый ваше базой данных.
 ```
+Тип поля может быть любой, поддерживаемый ваше базой данных.
 
 ## Методы для поиска моделей <a name="findMethod"></a>
 
@@ -582,3 +582,30 @@ $findModel = Post::findById($id);
 echo $findModel->getAddress(); // возвращает 'City'
 echo $findModel->getPostcode(); // возвращает '123456'
 ```
+
+### Класс Model<a name="Model"></a>
+
+Это класс, который позволяет сохранять объекты дочерних классов в базу данных.
+Для этого в нем реализованы методы:
+- `public function getId(): string`
+- `public function save(): void`
+- `public function delete(): void`
+- `public function isNewModel(): bool`
+- `protected function beforeSave(bool $isNew): void`
+- `protected function afterFind(): void`
+- `public static function findById(string $id): ?self`
+- `public static function findByIds(array $ids): array`
+- `abstract public static function schema(): array;`
+- `public static function freeUpMemory(): void`
+- `protected static function afterRead(array $data): array`
+- `protected static function beforeWrite(array $data): array`
+- `protected static function db(): Medoo`
+
+### Отличие методов `beforeWrite`, `beforeSave` и `afterRead`, `afterFind`
+
+Методы `beforeSave` и `afterFind` ничего не возвращают, в отличие от рассмотренных выше `beforeWrite` и `afterRead`. Данные методы можно переопределить для выполнения любого, необходимого кода.
+При выполнении метода `save` или одного из `find`, сначала вызывается `beforeWrite` или `afterRead`, после чего `beforeSave` или `afterFind`, соответственно.
+
+### Метод freeUpMemory
+
+Данный метод является статическим и позволяет очистить предзагруженную модель. Это может быть полезно, когда вы пытаетесь найти только что измененную модель, как в примерах выше.
