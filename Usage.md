@@ -151,6 +151,7 @@ class Post extends Model implements PluginModelInterface
 - `companyId`
 - `pluginAlias`
 - `pluginId`
+
 Обратите внимание, что в `schema()`, мы снова не объявляем `id`, так же как и `companyId`, `pluginAlias` с `pluginId`. Они будут добавлены автоматически.
 Пример записи модели `Post` в базу и чтения из нее:
 ```
@@ -583,7 +584,7 @@ echo $findModel->getAddress(); // возвращает 'City'
 echo $findModel->getPostcode(); // возвращает '123456'
 ```
 
-### Класс Model<a name="Model"></a>
+## Класс Model<a name="Model"></a>
 
 Это класс, который позволяет сохранять объекты дочерних классов в базу данных.
 Для этого в нем реализованы методы:
@@ -595,6 +596,9 @@ echo $findModel->getPostcode(); // возвращает '123456'
 - `protected function afterFind(): void`
 - `public static function findById(string $id): ?self`
 - `public static function findByIds(array $ids): array`
+- `public static function findByCondition(array $where): array`
+- `public static function find(): ?Model`
+- `public static function tableName(): string`
 - `abstract public static function schema(): array;`
 - `public static function freeUpMemory(): void`
 - `protected static function afterRead(array $data): array`
@@ -606,6 +610,34 @@ echo $findModel->getPostcode(); // возвращает '123456'
 Методы `beforeSave` и `afterFind` ничего не возвращают, в отличие от рассмотренных выше `beforeWrite` и `afterRead`. Данные методы можно переопределить для выполнения любого, необходимого кода.
 При выполнении метода `save` или одного из `find`, сначала вызывается `beforeWrite` или `afterRead`, после чего `beforeSave` или `afterFind`, соответственно.
 
+### Метод tableName
+Данный метод является статическим и возвращает имя таблицы, в которой хранятся объекты класса.
+
 ### Метод freeUpMemory
 
 Данный метод является статическим и позволяет очистить предзагруженную модель. Это может быть полезно, когда вы пытаетесь найти только что измененную модель, как в примерах выше.
+
+## Класс Connector<a name="Connector"></a>
+
+Это класс, который позволяет установить соединение с базой данных.
+Для этого в нем реализованы методы:
+- `public static function config(Medoo $medoo): void`
+- `public static function db(): Medoo`
+- `public static function hasReference(): bool`
+- `public static function getReference(): PluginReference`
+- `public static function setReference(PluginReference $reference)`
+
+### Метод config
+Данный метод принимает объект класса `Medoo` [Документация Medoo](https://medoo.in/api/new) и используется для инициализации базы, как в примерах выше.
+
+### Метод setReference
+Данный метод принимает объект класса [`PluginReference`](#PluginReference) и используется для создания ссылки на плагин, как в примерах выше.
+
+## Класс PluginReference<a name="PluginReference"></a>
+
+Это класс, который позволяет установить ссылку на плагин.
+Метод принимает три поля в конструктор:
+- `companyId` - Идентификатор компании, которая использует плагин.
+- `pluginAlias` - Псевдоним плагина(от чьего имени исполняется)
+- `pluginId` - Идентификатор плагина
+Данный класс используется в [`Connector`](#Connector).
