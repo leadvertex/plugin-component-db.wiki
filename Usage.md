@@ -42,22 +42,40 @@ class User extends \Leadvertex\Plugin\Components\Db\Model
 В ней должны содержаться все поля класса, которые необходимо записывать в базу. Подробнее о схеме в соответствующем [разделе документации](#schema).
 Так же, мы инициализируем поле `$id`, которое объявлено в классе [`Model`](#Model).
 Обратите внимание, что поле `id` не было добавлено в схему. Сделано это намерено, так как оно добавится автоматически.
-Рекомендуется, в `$id` передавать с генерированный `uuid`, например, при помощи `Ramsey\Uuid\`, как в следующем примере.
+Рекомендуется, в `$id` передавать с генерированный `uuid`, например, при помощи `\Leadvertex\Plugin\Components\Db\Helpers\UuidHelper`, как в следующем примере.
+
+Прежде чем записать модель в базу, должна быть создана таблица в бд.
+Для этого создадим`console.php`:
+```php
+<?php
+require_once 'vendor/autoload.php';
+
+use Leadvertex\Plugin\Components\Db\Commands\CreateTablesCommand;
+use Leadvertex\Plugin\Components\Db\Components\Connector;
+use Medoo\Medoo;
+use Symfony\Component\Console\Application;
+
+Connector::config(new Medoo([
+    'database_type' => 'sqlite',
+    'database_file' => __DIR__ . '/testDB.db'
+]));
+
+$application = new Application();
+$application->add(new CreateTablesCommand());
+$application->run();
+```
+И выполним консольную команду:
+`php console.php db:create-tables` команда создаст все таблицы, для всех моделей с пространством имен `Leadvertex\Plugin`.
+В примере, мы сначала инициализируем базу, при помощи класса `\Leadvertex\Plugin\Components\Db\Components\Connector`. Для этого, используем статичный метод `config`, в который передаем объект класса `Medoo`. [Документация Medoo](https://medoo.in/api/new).
+Вы можете не писать свой `console.php`, а просто воспользоваться командой для создания таблиц.
 
 Пример записи модели `User` в базу и чтения из нее:
 
 ```php
-\Leadvertex\Plugin\Components\Db\Components\Connector::config(new Medoo([
-    'database_type' => 'sqlite',
-    'database_file' => __DIR__ . '/newDB.db'
-]));
-
-$command = new CreateTablesCommand();
-$tester = new CommandTester($command);
-$tester->execute([]);
+$uuid = \Leadvertex\Plugin\Components\Db\Helpers\UuidHelper::getUuid();
 
 $model = new User();
-$model->setId(Uuid::uuid4())
+$model->setId($uuid);
 $model->name = 'Sasha';
 $model->age = 25;
 $model->save();
@@ -67,15 +85,7 @@ $findModel = User::findById($id);
 echo $findModel->name; // возвращает 'Sasha'
 echo $findModel->age; // возвращает '25'
 ```
-В примере, мы сначала инициализируем базу, при помощи класса `\Leadvertex\Plugin\Components\Db\Components\Connector`. Для этого, используем статичный метод `config`, в который передаем объект класса `Medoo`. [Документация Medoo](https://medoo.in/api/new).
 
-Для того, что-бы модель сохранялась в базу, необходимо создать таблицу в базе, предварительно, инициализировав бд. Сделать это можно, используя консольную команду:
-`php console.php db:create-tables` или как в примере
-```
-$command = new CreateTablesCommand();
-$tester = new CommandTester($command);
-$tester->execute([]);
-```
 
 После чего, можно создать объект класса `User`,`$model = new User()`, и установив в поля, необходимые значения `$model->name = 'Sasha'` и `$model->age = 25`, сохранить, используя `$model->save()`.
 В базе появится запись:
@@ -108,7 +118,7 @@ echo $findModelByCondition[1]->getId(); // возвращает '1'
 
 ### Реализация модели `Shipment`<a name="Shipment"></a>
 
-В качестве примера, напишем класс `Shipment`, у которой, есть два поля: `$address` и `$postcode`:
+В качестве примера, напишем класс `Shipment`, у которого, есть два поля: `$address` и `$postcode`:
 ```php
 class Shipment extends Model implements \Leadvertex\Plugin\Components\Db\PluginModelInterface
 {
@@ -122,8 +132,8 @@ class Shipment extends Model implements \Leadvertex\Plugin\Components\Db\PluginM
         $this->address = $address;
     }
 
-    public function setId($uuid) {
-        $this->id = $uuid;
+    public function setId($id) {
+        $this->id = $id;
     }
     
     public function getAddress(): string
@@ -154,19 +164,11 @@ class Shipment extends Model implements \Leadvertex\Plugin\Components\Db\PluginM
 Обратите внимание, что в `schema()`, мы снова не объявляем `id`, так же как и `companyId`, `pluginAlias` с `pluginId`. Они будут добавлены автоматически.
 Пример записи модели `Shipment` в базу и чтения из нее:
 ```php
-Connector::config(new Medoo([
-    'database_type' => 'sqlite',
-    'database_file' => __DIR__ . '/newDB.db'
-]));
 $companyId = 1;
 $pluginAlias = 'user';
 $pluginId = 1;
 $reference = new \Leadvertex\Plugin\Components\Db\Components\PluginReference($companyId, $pluginAlias, $pluginId);
 Connector::setReference($reference);
-
-$command = new CreateTablesCommand();
-$tester = new CommandTester($command);
-$tester->execute([]);
 
 $shipmentModel = new Shipment('City', '123456');
 $shipmentModel->setId(1);
@@ -269,18 +271,10 @@ class Settings extends Model implements \Leadvertex\Plugin\Components\Db\SingleP
 Давайте попробуем записать модель `Post` в базу, после чего, найдем ее и изменим:
 
 ```php
-Connector::config(new Medoo([
-    'database_type' => 'sqlite',
-    'database_file' => __DIR__ . '/newDB.db'
-]));
 $companyId = 1;
 $pluginAlias = 'user';
 $pluginId = 1;
 Connector::setReference(new PluginReference($companyId, $pluginAlias, $pluginId));
-
-$command = new CreateTablesCommand();
-$tester = new CommandTester($command);
-$tester->execute([]);
 
 $settingModel = new Setting();
 $settingModel->deliveryType = 'Посылка до 10 кг';
@@ -507,18 +501,10 @@ class Shipment extends Model implements PluginModelInterface
 Запишем модель в базу:
 
 ```php
-Connector::config(new Medoo([
-    'database_type' => 'sqlite',
-    'database_file' => __DIR__ . '/newDB.db'
-]));
 $companyId = 1;
 $pluginAlias = 'user';
 $pluginId = 1;
 Connector::setReference(new PluginReference($companyId, $pluginAlias, $pluginId));
-
-$command = new CreateTablesCommand();
-$tester = new CommandTester($command);
-$tester->execute([]);
 
 $postOffice = new PostOffice('City', '123456');
 $shipmentModel = new Shipment();
