@@ -93,14 +93,12 @@ echo $findModelById->name; // возвращает 'Sasha'
 echo $findModelById->age; // возвращает '25'
 echo $findModelById->getId(); // возвращает '1'
 
-$findModelByIds = User::findByIds([1, 2, 3, 4]);
-echo var_dump($findModelByIds); // возвращает array(1) { [1]=> object(Leadvertex\Plugin\Components\User) }
+$findModelByIds = User::findByIds([1, 2, 3, 4]); // массив индексируется в соответствии с id
 echo $findModelById[1]->name; // возвращает 'Sasha'
 echo $findModelById[1]->age; // возвращает '25'
 echo $findModelById[1]->getId(); // возвращает '1'
 
-$findModelByCondition = User::findByCondition(['name' => 'Sasha']);
-echo var_dump($findModelByCondition); // возвращает array(1) { [1]=> object(Leadvertex\Plugin\Components\User) }
+$findModelByCondition = User::findByCondition(['name' => 'Sasha']); // массив индексируется в соответствии с id
 echo $findModelByCondition[1]->name; // возвращает 'Sasha'
 echo $findModelByCondition[1]->age; // возвращает '25'
 echo $findModelByCondition[1]->getId(); // возвращает '1'
@@ -217,14 +215,12 @@ echo $findModelById->address; // возвращает 'City'
 echo $findModelById->postcode; // возвращает '123456'
 echo $findModelById->getId(); // возвращает '1'
 
-$findModelByIds = Shipment::findByIds([1, 2, 3, 4]);
-echo var_dump($findModelByIds); // возвращает array(1) { [1]=> object(Leadvertex\Plugin\Components\User) }
+$findModelByIds = Shipment::findByIds([1, 2, 3, 4]); // массив индексируется в соответствии с id
 echo $findModelById[1]->address; // возвращает 'City'
 echo $findModelById[1]->postcode; // возвращает '123456'
 echo $findModelById[1]->getId(); // возвращает '1'
 
-$findModelByCondition = Post::findByCondition(['name' => 'Sasha']);
-echo var_dump($findModelByCondition); // возвращает array(1) { [1]=> object(Leadvertex\Plugin\Components\User) }
+$findModelByCondition = Post::findByCondition(['name' => 'Sasha']); // массив индексируется в соответствии с id
 echo $findModelByCondition[1]->name; // возвращает 'City'
 echo $findModelByCondition[1]->age; // возвращает '123456'
 echo $findModelByCondition[1]->getId(); // возвращает '1'
@@ -258,9 +254,6 @@ class Settings extends Model implements \Leadvertex\Plugin\Components\Db\SingleP
 
     public string $packType;
 
-    /**
-     * @inheritDoc
-     */
     public static function schema(): array
     {
         return [
@@ -345,26 +338,63 @@ echo Settings::find()->deliveryType; // возвращает 'Посылка д�
 |31fa349b-31f2-4947-80ea-c80a201118ec|Dima|40|
  
 ```php
-$model = User::findByCondition(['name' => 'Marina'])
-foreach $models as $model {
-   echo $model->name; // возвращает 'Marina'
-   echo $model->age; // возвращает '25'
-   echo $model->getId(); // возвращает '750cb54c-c35e-4e11-a9cd-37559cce7a0c'
-}
+$models = User::findByCondition(['name' => 'Marina']);
+print_r($models); /* возвращает
+Array
+(
+    [750cb54c-c35e-4e11-a9cd-37559cce7a0c] => Leadvertex\Plugin\User Object
+        (
+            [name] => Marina
+            [age] => 25
+            [id:protected] => 750cb54c-c35e-4e11-a9cd-37559cce7a0c
+            [_isNew:Leadvertex\Plugin\Components\Db\Model:private] => 
+        )
+)
+*/
 
-$models = User::findByCondition(['age' => '25'])
-foreach $models as $model {
-   echo $model->name; // возвращает 'Marina' / 'Sasha'
-   echo $model->age; // возвращает '25' / '25`
-   echo $model->getId(); // возвращает '750cb54c-c35e-4e11-a9cd-37559cce7a0c' / `0f8169f8-ffb6-4801-8791-8008476acbeb`
-}
+$models = User::findByCondition(['age' => '25']);
+print_r($models); /* возвращает
+Array
+(
+    [0f8169f8-ffb6-4801-8791-8008476acbeb] => Leadvertex\Plugin\User Object
+        (
+            [name] => Sasha
+            [age] => 25
+            [id:protected] => 0f8169f8-ffb6-4801-8791-8008476acbeb
+            [_isNew:Leadvertex\Plugin\Components\Db\Model:private] => 
+        )
 
-$models = User::findByCondition(['age[>]' => '30'])
-foreach $models as $model {
-   echo $model->name; // возвращает 'Daria' / 'Dima'
-   echo $model->age; // возвращает '38' / '40`
-   echo $model->getId(); // возвращает 'f81c1ccb-72c4-4e97-91e4-8418320a43eb' / `31fa349b-31f2-4947-80ea-c80a201118ec`
-}
+    [750cb54c-c35e-4e11-a9cd-37559cce7a0c] => Leadvertex\Plugin\User Object
+        (
+            [name] => Marina
+            [age] => 25
+            [id:protected] => 750cb54c-c35e-4e11-a9cd-37559cce7a0c
+            [_isNew:Leadvertex\Plugin\Components\Db\Model:private] => 
+        )
+)
+*/
+
+$models = User::findByCondition(['age[>]' => '30']);
+print_r($models); /* возвращает
+ Array
+(
+    [f81c1ccb-72c4-4e97-91e4-8418320a43eb] => Leadvertex\Plugin\User Object
+        (
+            [name] => Daria
+            [age] => 38
+            [id:protected] => f81c1ccb-72c4-4e97-91e4-8418320a43eb
+            [_isNew:Leadvertex\Plugin\Components\Db\Model:private] => 
+        )
+
+    [31fa349b-31f2-4947-80ea-c80a201118ec] => Leadvertex\Plugin\User Object
+        (
+            [name] => Dima
+            [age] => 40
+            [id:protected] => 31fa349b-31f2-4947-80ea-c80a201118ec
+            [_isNew:Leadvertex\Plugin\Components\Db\Model:private] => 
+        )
+)
+*/
 ```
 
 ### Особенности поиска классов плагина
@@ -383,6 +413,7 @@ foreach $models as $model {
 Не редка ситуация, когда тип одного из полей вашего класса является сложным. Например `json` или объект другого класса. Для записи и чтения такого поля, необходимо выполнить определенные преобразования в тип, поддерживаемый бд. Приведем примеры реализации подобных классов.
 
 Допустим, у нас есть класс `PostOffice`:
+
 ```php
 class PostOffice
 {
@@ -407,81 +438,8 @@ class PostOffice
     }
 }
 ```
-Мы хотим сохранять его:
-```php
-class Shipment extends Model implements PluginModelInterface
-{
 
-    public PostOffice $postOffice;
-
-    public function setId($id)
-    {
-        $this->id = $id;
-    }
-
-    protected static function beforeWrite(array $data): array
-    {
-        $data['postOffice'] = serialize($data['postOffice']);
-        return $data;
-    }
-
-    protected static function afterRead(array $data): array
-    {
-        $data['postOffice'] = unserialize($data['postOffice']);
-        return $data;
-    }
-
-    public static function schema(): array
-    {
-        return [
-            'postOffice' => ['VARCHAR(255)'],
-        ];
-    }
-}
-```
-
-Как видно в примере, мы переопределили два метода `beforeWrite` и `afterRead`.
-Метод `beforeWrite` выполняется перед записью, а метод `afterRead` сразу после чтения.
-Оба метода принимают на вход массив $data, в котором содержатся все поля класса и возвращают его же.
-
-Давайте попробуем записать модель в базу:
-
-```php
-Connector::config(new Medoo([
-    'database_type' => 'sqlite',
-    'database_file' => __DIR__ . '/newDB.db'
-]));
-$companyId = 1;
-$pluginAlias = 'user';
-$pluginId = 1;
-Connector::setReference(new PluginReference($companyId, $pluginAlias, $pluginId));
-
-$command = new CreateTablesCommand();
-$tester = new CommandTester($command);
-$tester->execute([]);
-
-$postModel= new Post();
-$postModel->postOffice = new PostOffice('City', '123456');
-$id = Uuid::uuid4();
-$postModel->setId($id);
-$postModel->save();
-```
-
-В базе:
-
-|companyId|pluginAlias|pluginId|id |postOffice|
-|---------|-----------|--------|---|-------|
-|1|user|1|df835626-b130-4f59-9363-71caef0ec2ad|O:39:"Leadvertex\Plugin\Components\PostOffice":2:{s:48:" Leadvertex\Plugin\Components\PostOffice address";s:4:"City";s:49:" Leadvertex\Plugin\Components\PostOffice postcode";s:6:"123456";}|
-
-А теперь найдем ее:
-```php
-$findModel = Shipment::findById($id);
-$postOffice = $findModel->postOffice;
-echo $postOffice->getAddress(); // возвращает 'City'
-echo $postOffice->getPostcode(); // возвращает '123456'
-```
-
-Попробуем еще раз сохранить класс `PostOffice`, но теперь в формате json:
+Мы хотим сохранять его в формате json:
 
 ```php
 class Shipment extends Model implements PluginModelInterface
@@ -541,6 +499,11 @@ class Shipment extends Model implements PluginModelInterface
     }
 }
 ```
+
+Как видно в примере, мы переопределили два метода `beforeWrite` и `afterRead`.
+Метод `beforeWrite` выполняется перед записью, а метод `afterRead` сразу после чтения.
+Оба метода принимают на вход массив $data, в котором содержатся все поля класса и возвращают его же.
+
 Запишем модель в базу:
 
 ```php
@@ -577,6 +540,7 @@ $findModel = Post::findById($id);
 echo $findModel->getAddress(); // возвращает 'City'
 echo $findModel->getPostcode(); // возвращает '123456'
 ```
+Использовать [метод serialize](https://www.php.net/manual/function.serialize.php) не рекомендуется, т.к. может измениться версия php и может возникнуть ситуация, что данные в базе не получится считать. Лучше использовать формат json.
 
 ## Класс Model<a name="Model"></a>
 
