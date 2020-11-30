@@ -5,7 +5,7 @@
 Модель - это класс, который наследуется от [`\Leadvertex\Plugin\Components\Db\Model`](#Model) и позволяет сохранять объект в базу.
 Существует три возможных сценария использования:
 - для любого класса(ниже пример [`User`](#user))
-- для классов плагина(ниже пример [`Post`](#post))
+- для классов плагина(ниже пример [`Shipment`](#Shipment))
 - для классов плагина, которые имеют один экземпляр(ниже пример [`Settings`](#settings))
 
 Давайте напишем модели для каждого из сценариев.
@@ -13,7 +13,7 @@
 ### Реализация модели `User`<a name="user"></a>
 
 В качестве примера, напишем класс `User`, у которой, есть два поля: `$name` и `$age`:
-```
+```php
 class User extends Model
 {
     public string $name;
@@ -21,6 +21,10 @@ class User extends Model
 
     public function setId($uuid) {
         $this->id = $uuid;
+    }
+
+    public function getId() {
+        return $this->id;
     }
 
     public static function schema(): array
@@ -42,7 +46,7 @@ class User extends Model
 
 Пример записи модели `User` в базу и чтения из нее:
 
-```
+```php
 Connector::config(new Medoo([
     'database_type' => 'sqlite',
     'database_file' => __DIR__ . '/newDB.db'
@@ -56,9 +60,9 @@ $model = new User();
 $model->setId(Uuid::uuid4())
 $model->name = 'Sasha';
 $model->age = 25;
-$id = $model->getId();
 $model->save();
 
+$id = $model->getId();
 $findModel = User::findById($id);
 echo $findModel->name; // возвращает 'Sasha'
 echo $findModel->age; // возвращает '25'
@@ -83,7 +87,7 @@ $tester->execute([]);
 
 Для того, что-бы найти модель, можно воспользоваться методами для поиска, объявленными в классе `Model`. Давайте попробуем найти сохраненную модель:
 
-```
+```php
 $findModelById = User::findById(1);
 echo $findModelById->name; // возвращает 'Sasha'
 echo $findModelById->age; // возвращает '25'
@@ -104,11 +108,11 @@ echo $findModelByCondition[1]->getId(); // возвращает '1'
 
 Подробнее об этих методах и их особенностях в соответствующем [разделе документации](#findMethod).
 
-### Реализация модели `Post`<a name="post"></a>
+### Реализация модели `Shipment`<a name="Shipment"></a>
 
-В качестве примера, напишем класс `Post`, у которой, есть два поля: `$address` и `$postcode`:
-```
-class Post extends Model implements PluginModelInterface
+В качестве примера, напишем класс `Shipment`, у которой, есть два поля: `$address` и `$postcode`:
+```php
+class Shipment extends Model implements PluginModelInterface
 {
 
     public string $address;
@@ -123,17 +127,6 @@ class Post extends Model implements PluginModelInterface
     public function setId($uuid) {
         $this->id = $uuid;
     }
-
-    /**
-     * @inheritDoc
-     */
-    public static function schema(): array
-    {
-        return [
-            'address' => ['VARCHAR(255)'],
-            'postcode' => ['VARCHAR(255)'],
-        ];
-    }
     
     public function getAddress(): string
     {
@@ -144,6 +137,14 @@ class Post extends Model implements PluginModelInterface
     {
         return $this->postcode;
     }
+
+    public static function schema(): array
+    {
+        return [
+            'address' => ['VARCHAR(255)'],
+            'postcode' => ['VARCHAR(255)'],
+        ];
+    }
 }
 ```
 Класс должен наследоваться от `Model` и реализовывать интерфейс [`PluginModelInterface`](#PluginModelInterface).
@@ -153,8 +154,8 @@ class Post extends Model implements PluginModelInterface
 - `pluginId`
 
 Обратите внимание, что в `schema()`, мы снова не объявляем `id`, так же как и `companyId`, `pluginAlias` с `pluginId`. Они будут добавлены автоматически.
-Пример записи модели `Post` в базу и чтения из нее:
-```
+Пример записи модели `Shipment` в базу и чтения из нее:
+```php
 Connector::config(new Medoo([
     'database_type' => 'sqlite',
     'database_file' => __DIR__ . '/newDB.db'
@@ -168,11 +169,11 @@ $command = new CreateTablesCommand();
 $tester = new CommandTester($command);
 $tester->execute([]);
 
-$postModel = new Post('City', '123456');
-$postModel->setId(1);
-$postModel->save();
+$shipmentModel = new Shipment('City', '123456');
+$shipmentModel->setId(1);
+$shipmentModel->save();
 
-$findModel = Post::findById(1);
+$findModel = Shipment::findById(1);
 echo $findModel->getAddress(); // возвращает 'City'
 echo $findModel->getPostcode(); // возвращает '123456'
 ```
@@ -193,7 +194,7 @@ echo $findModel->getPostcode(); // возвращает '123456'
 В таблице видно, что в базе модель, помимо, добавленных нами `address` и `postcode`, содержит дополнительные столбцы, как уже упоминалось, они добавляются автоматически. 
 
 Давайте, еще раз, сохраним `$postModel` в базу, предварительно изменим ссылку на плагин:
-```
+```php
 Connector::setReference(new PluginReference(2, $pluginAlias, $pluginId));
 $postModel->save();
 ```
@@ -209,13 +210,13 @@ $postModel->save();
 
 Давайте попробуем найти сохраненную модель:
 
-```
-$findModelById = Post::findById(1);
+```php
+$findModelById = Shipment::findById(1);
 echo $findModelById->address; // возвращает 'City'
 echo $findModelById->postcode; // возвращает '123456'
 echo $findModelById->getId(); // возвращает '1'
 
-$findModelByIds = Post::findByIds([1, 2, 3, 4]);
+$findModelByIds = Shipment::findByIds([1, 2, 3, 4]);
 echo var_dump($findModelByIds); // возвращает array(1) { [1]=> object(Leadvertex\Plugin\Components\User) }
 echo $findModelById[1]->address; // возвращает 'City'
 echo $findModelById[1]->postcode; // возвращает '123456'
@@ -233,8 +234,8 @@ echo $findModelByCondition[1]->getId(); // возвращает '1'
 `companyId + pluginAlias + pluginId + id` и при выполнении записи или чтения модели, данные поля подставляются автоматически. Необходимо это для, того, что бы автоматически предотвращать случайный доступ к чужим данным(другой компании или пользователя).
 
 Что произойдет, если попробовать удалить найденную модель? 
-```
-$findModelById = Post::findById(1);
+```php
+$findModelById = Shipment::findById(1);
 $findModelById->delete();
 ```
 В базе:
@@ -248,7 +249,7 @@ $findModelById->delete();
 ### Реализация модели `Settings`<a name="settings"></a>
 
 В качестве примера, напишем класс `Settings`, у которой, есть два поля: `$deliveryType` и `$packType`:
-```
+```php
 class Settings extends Model implements SinglePluginModelInterface
 {
 
@@ -273,7 +274,7 @@ class Settings extends Model implements SinglePluginModelInterface
 
 Давайте попробуем записать модель `Post` в базу, после чего, найдем ее и изменим:
 
-```
+```php
 Connector::config(new Medoo([
     'database_type' => 'sqlite',
     'database_file' => __DIR__ . '/newDB.db'
@@ -296,8 +297,6 @@ $findModel = Setting::find();
 echo $findModel->deliveryType; // возвращает 'Посылка до 10 кг'
 echo $findModel->packType; // возвращает 'Коробка "S"'
 
-Settings::freeUpMemory();
-
 $findModel = Settings::find();
 $findModel->deliveryType = 'Посылка до 5 кг';
 $findModel->save();
@@ -311,7 +310,7 @@ echo Settings::find()->deliveryType; // возвращает 'Посылка д�
 
 Схема - это массив, содержащий в себе название поля(индекс) и его тип(значение).
 Пример схемы:
-```
+```php
 [
     'name' => ['VARCHAR(255)'],
     'age' => ['INT'],
@@ -344,7 +343,7 @@ echo Settings::find()->deliveryType; // возвращает 'Посылка д�
 |f81c1ccb-72c4-4e97-91e4-8418320a43eb|Daria|38|
 |31fa349b-31f2-4947-80ea-c80a201118ec|Dima|40|
  
-```
+```php
 $model = User::findByCondition(['name' => 'Marina'])
 foreach $models as $model {
    echo $model->name; // возвращает 'Marina'
@@ -383,7 +382,7 @@ foreach $models as $model {
 Не редка ситуация, когда тип одного из полей вашего класса является сложным. Например `json` или объект другого класса. Для записи и чтения такого поля, необходимо выполнить определенные преобразования в тип, поддерживаемый бд. Приведем примеры реализации подобных классов.
 
 Допустим, у нас есть класс `PostOffice`:
-```
+```php
 class PostOffice
 {
 
@@ -408,8 +407,8 @@ class PostOffice
 }
 ```
 Мы хотим сохранять его:
-```
-class Post extends Model implements PluginModelInterface
+```php
+class Shipment extends Model implements PluginModelInterface
 {
 
     public PostOffice $postOffice;
@@ -417,16 +416,6 @@ class Post extends Model implements PluginModelInterface
     public function setId($id)
     {
         $this->id = $id;
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public static function schema(): array
-    {
-        return [
-            'postOffice' => ['VARCHAR(255)'],
-        ];
     }
 
     protected static function beforeWrite(array $data): array
@@ -440,6 +429,13 @@ class Post extends Model implements PluginModelInterface
         $data['postOffice'] = unserialize($data['postOffice']);
         return $data;
     }
+
+    public static function schema(): array
+    {
+        return [
+            'postOffice' => ['VARCHAR(255)'],
+        ];
+    }
 }
 ```
 
@@ -449,7 +445,7 @@ class Post extends Model implements PluginModelInterface
 
 Давайте попробуем записать модель в базу:
 
-```
+```php
 Connector::config(new Medoo([
     'database_type' => 'sqlite',
     'database_file' => __DIR__ . '/newDB.db'
@@ -477,8 +473,8 @@ $postModel->save();
 |1|user|1|df835626-b130-4f59-9363-71caef0ec2ad|O:39:"Leadvertex\Plugin\Components\PostOffice":2:{s:48:" Leadvertex\Plugin\Components\PostOffice address";s:4:"City";s:49:" Leadvertex\Plugin\Components\PostOffice postcode";s:6:"123456";}|
 
 А теперь найдем ее:
-```
-$findModel = Post::findById($id);
+```php
+$findModel = Shipment::findById($id);
 $postOffice = $findModel->postOffice;
 echo $postOffice->getAddress(); // возвращает 'City'
 echo $postOffice->getPostcode(); // возвращает '123456'
@@ -486,8 +482,8 @@ echo $postOffice->getPostcode(); // возвращает '123456'
 
 Попробуем еще раз сохранить класс `PostOffice`, но теперь в формате json:
 
-```
-class Post extends Model implements PluginModelInterface
+```php
+class Shipment extends Model implements PluginModelInterface
 {
 
     public PostOffice $postOffice;
@@ -506,9 +502,17 @@ class Post extends Model implements PluginModelInterface
         $this->id = $id;
     }
 
-    /**
-     * @inheritDoc
-     */
+
+    public function getPostcode(): string
+    {
+        return $this->postOffice->getPostcode();
+    }
+
+    public function getAddress(): string
+    {
+        return $this->postOffice->getAddress();
+    }
+
     public static function schema(): array
     {
         return [
@@ -534,21 +538,11 @@ class Post extends Model implements PluginModelInterface
     {
         return ['address' => $postOffice->getAddress(), 'postcode' => $postOffice->getPostcode()];
     }
-
-    public function getPostcode(): string
-    {
-        return $this->postOffice->getPostcode();
-    }
-
-    public function getAddress(): string
-    {
-        return $this->postOffice->getAddress();
-    }
 }
 ```
 Запишем модель в базу:
 
-```
+```php
 Connector::config(new Medoo([
     'database_type' => 'sqlite',
     'database_file' => __DIR__ . '/newDB.db'
@@ -563,11 +557,11 @@ $tester = new CommandTester($command);
 $tester->execute([]);
 
 $postOffice = new PostOffice('City', '123456');
-$postModel = new Post();
+$shipmentModel = new Shipment();
 $id = Uuid::uuid4();
-$postModel->setId($id);
-$postModel->setPostOffice($postOffice);
-$postModel->save();
+$shipmentModel->setId($id);
+$shipmentModel->setPostOffice($postOffice);
+$shipmentModel->save();
 ```
 
 В базе:
@@ -577,8 +571,7 @@ $postModel->save();
 |1|user|1|1df95f06-c881-43fa-8cf6-6cd1c9e01f70|{"address":"City","postcode":"123456"}|
 
 И найдем ее:
-```
-Post::freeUpMemory();
+```php
 $findModel = Post::findById($id);
 echo $findModel->getAddress(); // возвращает 'City'
 echo $findModel->getPostcode(); // возвращает '123456'
@@ -615,7 +608,7 @@ echo $findModel->getPostcode(); // возвращает '123456'
 
 ### Метод freeUpMemory
 
-Данный метод является статическим и позволяет очистить предзагруженную модель. Это может быть полезно, когда вы пытаетесь найти только что измененную модель, как в примерах выше.
+//todo
 
 ## Класс Connector<a name="Connector"></a>
 
