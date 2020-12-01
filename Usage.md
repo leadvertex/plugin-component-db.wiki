@@ -45,7 +45,7 @@ class User extends \Leadvertex\Plugin\Components\Db\Model
 В ней должны содержаться все поля класса, которые необходимо записывать в базу. Подробнее о схеме в соответствующем [разделе документации](#schema).
 Так же, мы инициализируем поле `$id`, которое объявлено в классе [`Model`](#Model).
 Обратите внимание, что поле `$id`, намерено не было добавлено в схему, так как оно добавится автоматически.
-Рекомендуется, в `$id` передавать с генерированный `uuid`, например, при помощи `\Leadvertex\Plugin\Components\Db\Helpers\UuidHelper`, как в следующем примере записи, но прежде чем записать модель в базу, должна быть создана таблица.
+Рекомендуется, в `$id` передавать сгенерированный `uuid`, например, при помощи `\Leadvertex\Plugin\Components\Db\Helpers\UuidHelper`, как в следующем примере записи. Но прежде чем записать модель в базу, должна быть создана таблица.
 Для этого создадим`console.php`:
 ```php
 <?php
@@ -152,8 +152,8 @@ class Shipment extends Model implements \Leadvertex\Plugin\Components\Db\PluginM
     }
 }
 ```
-Класс должен наследоваться от `Model` и реализовывать интерфейс [`\Leadvertex\Plugin\Components\Db\PluginModelInterface`](#PluginModelInterface).
-В `Model`, для [`PluginModelInterface`](#PluginModelInterface) создаются дополнительные поля, а именно:
+Класс должен наследоваться от `Model` и реализовывать интерфейс `\Leadvertex\Plugin\Components\Db\PluginModelInterface`.
+В `Model`, для `PluginModelInterface` создаются дополнительные поля, а именно:
 - `companyId`
 - `pluginAlias`
 - `pluginId`
@@ -268,7 +268,7 @@ print_r($findModelByCondition); // возвращает 'Array()'
 ```
 
 Как видите, находятся только те модели, для которой ссылка на плагин соответствует установленной в `Connector::setReference()`.
-Происходит так из-за того, что для [`PluginModelInterface`](#PluginModelInterface), в качестве уникального идентификатора служат поля
+Происходит так из-за того, что для `PluginModelInterface`, в качестве уникального идентификатора служат поля
 `companyId + pluginAlias + pluginId + id` и при выполнении записи или чтения модели, они подставляются автоматически. Необходимо это, для того, что-бы автоматически предотвращать случайный доступ к чужим данным(другой компании или пользователя).
 
 Что произойдет, если попробовать удалить найденную модель? 
@@ -305,7 +305,7 @@ class Settings extends Model implements \Leadvertex\Plugin\Components\Db\SingleP
     }
 }
 ```
-Класс должен наследоваться от `Model` и реализовывать интерфейс [`\Leadvertex\Plugin\Components\Db\SinglePluginModelInterface`](#SinglePluginModelInterface).
+Класс должен наследоваться от `Model` и реализовывать интерфейс `\Leadvertex\Plugin\Components\Db\SinglePluginModelInterface`].
 Аналогично прошлым примерам, пишем метод `schema()`. В данном примере не инициализируем поле `$id` специально, так как объект данного класса может быть только один в базе.
 
 Давайте попробуем записать модель `Settings` в базу, после чего, найдем ее и изменим:
@@ -355,7 +355,7 @@ echo Settings::find()->deliveryType; // возвращает 'Посылка д�
 - `public static function findById(string $id): ?self` метод принимает `$id`, и возвращает найденную модель.
 - `public static function findByIds(array $ids): array` метод принимает на вход массив `$ids` и возвращает массив найденных моделей.
 - `public static function findByCondition(array $where): array` метод принимает массив `$where` и возвращает массив найденных моделей.
-- `public static function find(): ?Model` - ничего не принимает и возвращает одну модель, может использоваться только для модели, которая имеет один экземпляр и реализуюет [`SinglePluginModelInterface`](#SinglePluginModelInterface).
+- `public static function find(): ?Model` - ничего не принимает и возвращает одну модель, может использоваться только для модели, которая имеет один экземпляр и реализуюет `SinglePluginModelInterface`.
 
 ### Массив `$where`
 
@@ -434,7 +434,7 @@ print_r($models); /* возвращает
 
 ### Особенности поиска классов плагина
 
-У классов плагина, которые реализуют [`PluginModelInterface`](#PluginModelInterface) или [`SinglePluginModelInterface`](#SinglePluginModelInterface), как уже говорилось, автоматически добавляются поля `companyId`, `pluginAlias` и `pluginId`.
+У классов плагина, которые реализуют `PluginModelInterface` или `SinglePluginModelInterface`, как уже говорилось, автоматически добавляются поля `companyId`, `pluginAlias` и `pluginId`.
 При выполнении поиска, данные поля подставляются в каждый запрос, за счет этого, осуществляется безопасное взаимодействие с данными и исключается возможность получить доступ к чужим данным.
 
 ### Особенности применения метода `find()`
