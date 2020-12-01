@@ -20,14 +20,14 @@ class User extends \Leadvertex\Plugin\Components\Db\Model
     public string $name;
     public int $age;
 
-    public function setId($uuid)
-    {
-        $this->id = $uuid;
-    }
-
     public function getId()
     {
         return $this->id;
+    }
+
+    public function setId($uuid)
+    {
+        $this->id = $uuid;
     }
 
     public static function schema(): array
