@@ -45,29 +45,7 @@ class User extends \Leadvertex\Plugin\Components\Db\Model
 В ней должны содержаться все поля класса, которые необходимо записывать в базу. Подробнее о схеме в соответствующем [разделе документации](#schema).
 Так же, мы инициализируем поле `$id`, которое объявлено в классе [`Model`](#Model).
 Обратите внимание, что поле `$id`, намерено не было добавлено в схему, так как оно добавится автоматически.
-Рекомендуется, в `$id` передавать сгенерированный `uuid`, например, при помощи `\Leadvertex\Plugin\Components\Db\Helpers\UuidHelper`, как в следующем примере записи. Но прежде чем записать модель в базу, должна быть создана таблица.
-Для этого создадим`console.php`:
-```php
-<?php
-require_once 'vendor/autoload.php';
-
-use Leadvertex\Plugin\Components\Db\Commands\CreateTablesCommand;
-use Leadvertex\Plugin\Components\Db\Components\Connector;
-use Medoo\Medoo;
-use Symfony\Component\Console\Application;
-
-Connector::config(new Medoo([
-    'database_type' => 'sqlite',
-    'database_file' => __DIR__ . '/testDB.db'
-]));
-
-$application = new Application();
-$application->add(new CreateTablesCommand());
-$application->run();
-```
-И выполним консольную команду `php console.php db:create-tables`, команда создаст все таблицы, для всех моделей с пространством имен `Leadvertex\Plugin`.
-В примере, мы сначала инициализируем базу, при помощи класса `\Leadvertex\Plugin\Components\Db\Components\Connector`. Для этого, используем статичный метод `config`, в который передаем объект класса `Medoo` [документация Medoo](https://medoo.in/api/new).
-Вы можете не писать свой `console.php`, а воспользоваться написанным, для этого просто выполните команду для создания таблиц.
+Рекомендуется, в `$id` передавать сгенерированный `uuid`, например, при помощи `\Leadvertex\Plugin\Components\Db\Helpers\UuidHelper`, как в следующем примере записи. Но прежде чем записать модель в базу, должна быть создана таблица, при помощи консольной команды `php console.php db:create-tables` подробнее в соответствующем [разделе документации](#tables).
 
 Пример записи модели `User` в базу и чтения из нее:
 
@@ -347,6 +325,31 @@ echo Settings::find()->deliveryType; // возвращает 'Посылка д�
 ];
 ```
 Тип поля может быть любой, поддерживаемый ваше базой данных.
+
+## Создание таблиц в базе данных<a name="tables"></a>
+
+Для этого создадим`console.php`:
+```php
+<?php
+require_once 'vendor/autoload.php';
+
+use Leadvertex\Plugin\Components\Db\Commands\CreateTablesCommand;
+use Leadvertex\Plugin\Components\Db\Components\Connector;
+use Medoo\Medoo;
+use Symfony\Component\Console\Application;
+
+Connector::config(new Medoo([
+    'database_type' => 'sqlite',
+    'database_file' => __DIR__ . '/testDB.db'
+]));
+
+$application = new Application();
+$application->add(new CreateTablesCommand());
+$application->run();
+```
+И выполним консольную команду `php console.php db:create-tables`, команда создаст все таблицы, для всех моделей с пространством имен `Leadvertex\Plugin`.
+В примере, мы сначала инициализируем базу, при помощи класса `\Leadvertex\Plugin\Components\Db\Components\Connector`. Для этого, используем статичный метод `config`, в который передаем объект класса `Medoo` [документация Medoo](https://medoo.in/api/new).
+Вы можете не писать свой `console.php`, а воспользоваться написанным, для этого просто выполните команду для создания таблиц.
 
 ## Методы для поиска моделей <a name="findMethod"></a>
 
