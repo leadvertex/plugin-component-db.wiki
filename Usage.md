@@ -1,6 +1,28 @@
-## С чего начать?
+# Оглавление
+- [С чего начать?](#letsStart)
+  - [Модель](#aboutModel)
+  - [Реализация модели `User`](#user)
+  - [Реализация модели `Shipment`](#Shipment)
+  - [Реализация модели `Settings`](#settings)
+- [Схема](#schema)
+- [Создание таблиц в базе данных](#tables)
+- [Методы для поиска моделей](#findMethod)
+  - [Массив `$where`](#where)
+  - [Особенности поиска классов плагина](#searchFeatures)
+  - [Особенности применения метода find()](#find)
+- [Реализация сложных классов](#complexClass)
+- [Класс Model](#Model)
+  - [Отличие методов beforeWrite, beforeSave и afterRead, afterFind](#diffBeforeAfterMethods)
+  - [Метод tableName](#tableName)
+  - [Метод freeUpMemory](#freeUpMemory)
+- [Класс Connector](#Connector)
+  - [Метод config](#config)
+  - [Метод setReference](#setReference)
+- [Класс PluginReference](#PluginReference)
 
-### Модель
+## С чего начать? <a name="letsStart"></a>
+
+### Модель <a name="aboutModel"></a>
 
 Модель - это класс, который наследуется от [`\Leadvertex\Plugin\Components\Db\Model`](#Model) и позволяет сохранять объект в базу.
 
@@ -362,7 +384,7 @@ $application->run();
 - `public static function findByCondition(array $where): array` метод принимает массив `$where` и возвращает массив найденных моделей.
 - `public static function find(): ?Model` - ничего не принимает и возвращает одну модель, может использоваться только для модели, которая имеет один экземпляр и реализуюет `SinglePluginModelInterface`.
 
-### Массив `$where`
+### Массив `$where` <a name="where"></a>
 
 Это массив условий для поиска. Подробнее о синтаксисе `where` в [документации `Medoo`](https://medoo.in/api/where).
 
@@ -437,18 +459,18 @@ print_r($models); /* возвращает
 */
 ```
 
-### Особенности поиска классов плагина
+### Особенности поиска классов плагина <a name="searchFeatures"></a>
 
 У классов плагина, которые реализуют `PluginModelInterface` или `SinglePluginModelInterface`, как уже говорилось, автоматически добавляются поля `companyId`, `pluginAlias` и `pluginId`.
 При выполнении поиска, данные поля подставляются в каждый запрос, за счет этого, осуществляется безопасное взаимодействие с данными и исключается возможность получить доступ к чужим данным.
 
-### Особенности применения метода `find()`
+### Особенности применения метода `find()` <a name="find"></a>
 
 Метод `find()` позволяет найти модель класса, объект которого может существовать в единственном экземпляре(в прим. `Settings`). Потому, что объект может быть только один, не требуется передавать `$id` или другую информацию о нем, так как поиск осуществляется по полям `companyId`, `pluginAlias` и `pluginId`. 
 По этой причине, для подобных классов, стоит использовать только метод `find()`, как наиболее удобный. 
 Учитывая, что остальные классы, которые могут иметь множество экземпляров(в прим. `User` и `Shipment`), не могут быть найдены только по полям `companyId`, `pluginAlias` и `pluginId`, использование метода `find()` с такими моделями невозможно.
 
-## Реализация сложных классов
+## Реализация сложных классов <a name="complexClass"></a>
 
 Не редка ситуация, когда тип одного из полей вашего класса является сложным. Например, объект другого класса. Для записи и чтения такого поля, необходимо выполнить определенные преобразования в тип, поддерживаемый бд. Приведем примеры реализации подобного класса.
 
@@ -590,15 +612,15 @@ echo $findModel->getPostcode(); // возвращает '123456'
 - `protected static function beforeWrite(array $data): array`
 - `protected static function db(): Medoo`
 
-### Отличие методов `beforeWrite`, `beforeSave` и `afterRead`, `afterFind`
+### Отличие методов `beforeWrite`, `beforeSave` и `afterRead`, `afterFind` <a name="diffBeforeAfterMethods"></a>
 
 Методы `beforeSave` и `afterFind` ничего не возвращают, в отличие от рассмотренных выше `beforeWrite` и `afterRead`. Данные методы можно переопределить для выполнения любого, необходимого кода.
 При выполнении метода `save` или одного из `find`, сначала вызывается `beforeWrite` или `afterRead`, после чего `beforeSave` или `afterFind`, соответственно.
 
-### Метод tableName
+### Метод tableName <a name="tableName"></a>
 Данный метод является статическим и возвращает имя таблицы, в которой хранятся объекты класса.
 
-### Метод freeUpMemory
+### Метод freeUpMemory <a name="freeUpMemory"></a>
 
 Данный метод является статическим и используется для очистки памяти.
 
@@ -631,13 +653,13 @@ $model_1 === $model_2;
 - `public static function getReference(): PluginReference`
 - `public static function setReference(PluginReference $reference)`
 
-### Метод config
+### Метод config <a name="config"></a>
 Данный метод принимает объект класса `Medoo` [Документация Medoo](https://medoo.in/api/new) и используется для инициализации базы, как в примерах выше.
 
-### Метод setReference
+### Метод setReference <a name="setReference"></a>
 Данный метод принимает объект класса [`PluginReference`](#PluginReference) и используется для создания ссылки на плагин, как в примерах выше.
 
-## Класс PluginReference<a name="PluginReference"></a>
+## Класс PluginReference <a name="PluginReference"></a>
 
 Это класс, который позволяет установить ссылку на плагин.
 Метод принимает три поля в конструктор:
