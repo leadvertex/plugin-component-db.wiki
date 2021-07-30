@@ -9,16 +9,17 @@
 - [Методы для поиска моделей](#findMethod)
   - [Массив `$where`](#where)
   - [Особенности поиска классов плагина](#searchFeatures)
-  - [Особенности применения метода find()](#find)
+  - [Особенности применения метода `find`](#find)
 - [Реализация сложных классов](#complexClass)
-- [Класс Model](#Model)
-  - [Отличие методов beforeWrite, beforeSave и afterRead, afterFind](#diffBeforeAfterMethods)
-  - [Метод tableName](#tableName)
-  - [Метод freeUpMemory](#freeUpMemory)
-- [Класс Connector](#Connector)
-  - [Метод config](#config)
-  - [Метод setReference](#setReference)
-- [Класс PluginReference](#PluginReference)
+- [Класс `Model`](#Model)
+  - [Методы `addOnSaveHandler` и `removeOnSaveHandler`](#onSaveHandlerMethods)
+  - [Отличие методов `beforeWrite`, `beforeSave` и `afterRead`, `afterFind`](#diffBeforeAfterMethods)
+  - [Метод `tableName`](#tableName)
+  - [Метод `freeUpMemory`](#freeUpMemory)
+- [Класс `Connector`](#Connector)
+  - [Метод `config`](#config)
+  - [Метод `setReference`](#setReference)
+- [Класс `PluginReference`](#PluginReference)
 
 ## С чего начать? <a name="letsStart"></a>
 
@@ -606,12 +607,19 @@ echo $findModel->getPostcode(); // возвращает '123456'
 - `public static function findByIds(array $ids): array`
 - `public static function findByCondition(array $where): array`
 - `public static function find(): ?Model`
+- `public static function addOnSaveHandler(callable $handler, string $name = null): void`
+- `public static function removeOnSaveHandler(string $name): void`
 - `public static function tableName(): string`
 - `abstract public static function schema(): array;`
 - `public static function freeUpMemory(): void`
 - `protected static function afterRead(array $data): array`
 - `protected static function beforeWrite(array $data): array`
 - `protected static function db(): Medoo`
+
+### Методы `addOnSaveHandler` и `removeOnSaveHandler` <a name="onSaveHandlerMethods"></a>
+Данные методы позволяют добавить и удалить обработчик(`callable $handler`).
+Вызов обработчика будет происходить во время сохранения модели в базу, то есть во время вызова метода `save`.
+Это может быть полезно, когда необходимо выполнить какие-то действия, непосредственно в момент сохранения модели.
 
 ### Отличие методов `beforeWrite`, `beforeSave` и `afterRead`, `afterFind` <a name="diffBeforeAfterMethods"></a>
 
