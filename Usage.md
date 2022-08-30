@@ -14,6 +14,7 @@
 - [Класс `Model`](#Model)
   - [Методы `addOnSaveHandler` и `removeOnSaveHandler`](#onSaveHandlerMethods)
   - [Отличие методов `beforeWrite`, `beforeSave` и `afterRead`, `afterFind`](#diffBeforeAfterMethods)
+  - [Метод `afterTableCreate`](#afterTableCreate)
   - [Метод `tableName`](#tableName)
   - [Метод `freeUpMemory`](#freeUpMemory)
 - [Класс `Connector`](#Connector)
@@ -625,6 +626,11 @@ echo $findModel->getPostcode(); // возвращает '123456'
 
 Методы `beforeSave` и `afterFind` ничего не возвращают, в отличие от рассмотренных выше `beforeWrite` и `afterRead`. Данные методы можно переопределить для выполнения любого, необходимого кода.
 При выполнении метода `save` или одного из `find`, сначала вызывается `beforeWrite` или `afterRead`, после чего `beforeSave` или `afterFind`, соответственно.
+
+### Метод afterTableCreate <a name="afterTableCreate"></a>
+Данный метод нужен для вызова любых sql-запросов после создания таблицы при вызове `db:create-tables`.
+Например, нам необходимо задать индексы для нашей таблицы (для sqlite нельзя сразу создать индексы при CREATE TABLE запросе) или же
+мы хотим заполнить таблицу какими-то данными.
 
 ### Метод tableName <a name="tableName"></a>
 Данный метод является статическим и возвращает имя таблицы, в которой хранятся объекты класса.
